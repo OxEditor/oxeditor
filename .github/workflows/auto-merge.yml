@@ -3,8 +3,9 @@ name: Metadata-only auto-merge policy
 # This workflow deliberately has no checkout step and only reads PR metadata
 # through the API. It runs from the default branch, never from a PR head.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   pull_request_review:
     types: [submitted, dismissed]
   check_suite:
