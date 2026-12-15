@@ -53,6 +53,9 @@ jobs:
 
             async function pullRequests(event) {
               if (event.pull_request) return [event.pull_request];
+              if (event.workflow_run) {
+                return (event.workflow_run.pull_requests || []).filter(pr => pr.state === 'open');
+              }
               const suite = event.check_suite;
               if (!suite || !suite.head_sha) return [];
               const response = await api.rest.repos.listPullRequestsAssociatedWithCommit({
