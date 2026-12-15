@@ -41,6 +41,7 @@ class ValidationTests(unittest.TestCase):
         workflow = (app.REPO_ROOT / ".github" / "workflows" / "auto-merge.yml").read_text(encoding="utf-8")
         self.assertIn("actions/create-github-app-token@", workflow)
         self.assertIn("permission-contents: write", workflow)
+        self.assertIn("permission-administration: read", workflow)
         self.assertIn("permission-pull-requests: write", workflow)
         self.assertIn("secrets.AUTOMATION_APP_PRIVATE_KEY", workflow)
         self.assertNotIn("secrets.AUTO_MERGE_APP_TOKEN", workflow)
