@@ -71,7 +71,7 @@ Human approval is required for:
 - Never commit or expose `.env`, credentials, tokens, private email, or signing material.
 - Use the configured GitHub noreply identity for authorized commits.
 - Push only within an explicitly authorized batch.
-- GitHub SHA-256 repository creation was verified; a real push/clone round trip remains a bootstrap gate.
+- GitHub SHA-256 creation, push, and fresh clone were verified on 2026-12-15. Hosted PR CI checks out the proposed head because the default PR merge ref was unavailable; see [the SHA-256 CI limitation](../operations/github-actions-sha256.md). Merge-queue support remains unverified and disabled.
 - Use least-privilege, short-lived credentials where supported.
 
 ## Reporting

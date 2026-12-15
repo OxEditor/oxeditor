@@ -25,10 +25,22 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      - name: Mint a short-lived token for this evaluation
+        id: app-token
+        uses: actions/create-github-app-token@67018539274d69449ef7c02e8e71183d1719ab42 # v2.1.4
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          owner: OxEditor
+          repositories: oxeditor
+          permission-contents: write
+          permission-checks: read
+          permission-issues: write
+          permission-pull-requests: write
       - name: Evaluate metadata and record machine-readable decision
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
-          AUTO_MERGE_APP_TOKEN: ${{ secrets.AUTO_MERGE_APP_TOKEN }}
+          AUTO_MERGE_APP_TOKEN: ${{ steps.app-token.outputs.token }}
         with:
           script: |
             const marker = '<!-- oxeditor-auto-merge-policy -->';

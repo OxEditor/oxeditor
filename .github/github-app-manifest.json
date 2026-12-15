@@ -4,6 +4,9 @@
   "description": "Local, auditable repository configuration and issue synchronization for OxEditor. No webhook is required.",
   "public": false,
   "default_events": [],
+  "default_organization_permissions": {
+    "projects": "write"
+  },
   "default_permissions": {
     "actions": "read",
     "administration": "write",
