@@ -3,11 +3,13 @@
 use std::fs::File;
 use std::io;
 use std::mem::MaybeUninit;
+use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
+use std::path::Path;
 
 use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+    BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle, ReplaceFileW,
 };
 
 /// Returns the volume serial number and 64-bit NTFS file index for `file`.
@@ -30,6 +32,45 @@ pub(crate) fn file_identity(file: &File) -> io::Result<(u32, u64)> {
     let file_index =
         ((u64::from(information.nFileIndexHigh)) << 32) | u64::from(information.nFileIndexLow);
     Ok((information.dwVolumeSerialNumber, file_index))
+}
+
+/// Atomically replaces `replaced` with `replacement`, or creates `replaced` when absent.
+pub(crate) fn persist_temporary(replaced: &Path, replacement: &Path) -> io::Result<()> {
+    match std::fs::symlink_metadata(replaced) {
+        Ok(_) => {
+            let replaced = wide(replaced);
+            let replacement = wide(replacement);
+
+            // SAFETY: Both paths are NUL-terminated UTF-16 strings that remain alive
+            // for the call. The optional backup and reserved pointers are null.
+            let succeeded = unsafe {
+                ReplaceFileW(
+                    replaced.as_ptr(),
+                    replacement.as_ptr(),
+                    std::ptr::null(),
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null(),
+                )
+            };
+            if succeeded == 0 {
+                Err(io::Error::last_os_error())
+            } else {
+                Ok(())
+            }
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            std::fs::rename(replacement, replaced)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+fn wide(path: &Path) -> Vec<u16> {
+    path.as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
 }
 
 #[cfg(test)]

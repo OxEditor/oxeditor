@@ -333,15 +333,16 @@ fn parent_directory(path: &Path) -> &Path {
 fn persist_temporary(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
-        // NamedTempFile::persist keeps its handle open while tempfile calls MoveFileExW.
-        // Close it first so Windows can complete the atomic replacement.
-        let temporary = temporary.into_temp_path();
-        match temporary.persist(path) {
-            Ok(()) => Ok(()),
+        // ReplaceFileW opens the replacement without sharing, so close it first.
+        let mut temporary = temporary.into_temp_path();
+        match platform::windows::persist_temporary(path, temporary.path()) {
+            Ok(()) => {
+                temporary.disable_cleanup(true);
+                Ok(())
+            }
             Err(error) => {
-                let persist_error = error.error;
-                let _ = error.path.close();
-                Err(persist_error)
+                let _ = temporary.close();
+                Err(error)
             }
         }
     }
