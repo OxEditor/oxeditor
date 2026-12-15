@@ -160,7 +160,19 @@ pub struct FileSource {
 impl FileSource {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();
-        let mut file = OpenOptions::new().read(true).open(path)?;
+        let mut options = OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+            };
+
+            // Keep the source handle shareable so atomic save can replace the open file.
+            options.share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE);
+        }
+        let mut file = options.open(path)?;
         let metadata = file.metadata()?;
         let identity = FileIdentity::from_file(&file, path)?;
         validate_utf8(&mut file, metadata.len(), path)?;
