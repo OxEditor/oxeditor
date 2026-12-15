@@ -27,6 +27,12 @@ Generate deterministically and record SHA-256, byte count, and generation comman
 
 The 1 GB fixture must be exactly 1,000,000,000 bytes, not 1 GiB.
 
+### Fixture generator contract
+
+[ISSUE-26](https://github.com/OxEditor/oxeditor/issues/26) requires `xtask fixture <path> --bytes <n>` to produce exactly `n` bytes of valid UTF-8 for every requested size. The generator tracks code-point boundaries across stream chunks. If the final requested byte would split a code point, it emits the longest valid pattern prefix and pads the remaining bytes with ASCII `x`; it never truncates the requested byte count.
+
+Acceptance evidence lives in `xtask/src/main.rs`: a deterministic property test compares many target sizes across small chunk and code-point boundaries with a character-based reference, and a file-level regression covers the reported 26,214,401-byte failure plus empty and small fixtures. These tests establish fixture-generation correctness only; they do not complete the M1 editor, performance, or platform gates.
+
 ## Performance budgets
 
 Initial budgets to calibrate on a documented reference host:

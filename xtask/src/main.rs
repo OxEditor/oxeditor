@@ -11,6 +11,7 @@ use ox_core::LineIndex;
 use sha2::{Digest, Sha256};
 
 const PATTERN: &str = "OxEditor deterministic large-file fixture — 0123456789 — 汉😀\n";
+const FIXTURE_CHUNK_BYTES: usize = 1024 * 1024;
 const FIRST_WINDOW_BYTES: u64 = 64 * 1024;
 const FIRST_WINDOW_READ_BUDGET: Duration = Duration::from_secs(3);
 const RSS_GROWTH_BUDGET_BYTES: u64 = 256 * 1024 * 1024;
@@ -116,28 +117,17 @@ fn generate_fixture(path: &Path, target_bytes: u64) -> Result<(), String> {
     }
     let started = Instant::now();
     let file = File::create(path).map_err(|error| error.to_string())?;
-    let mut writer = BufWriter::with_capacity(1024 * 1024, file);
+    let mut writer = BufWriter::with_capacity(FIXTURE_CHUNK_BYTES, file);
     let mut hasher = Sha256::new();
-    let mut written = 0u64;
-    let pattern = PATTERN.as_bytes();
-
-    while written < target_bytes {
-        let remaining = target_bytes - written;
-        let mut chunk = vec![0u8; remaining.min(1024 * 1024) as usize];
-        let pattern_offset = (written % pattern.len() as u64) as usize;
-        for (index, byte) in chunk.iter_mut().enumerate() {
-            *byte = pattern[(pattern_offset + index) % pattern.len()];
-        }
-        if remaining <= chunk.len() as u64 {
-            let boundary = floor_utf8_boundary(&chunk);
-            chunk[boundary..].fill(b'x');
-        }
-        writer
-            .write_all(&chunk)
-            .map_err(|error| error.to_string())?;
-        hasher.update(&chunk);
-        written += chunk.len() as u64;
-    }
+    let written = write_fixture(
+        &mut HashingWriter {
+            inner: &mut writer,
+            hasher: &mut hasher,
+        },
+        PATTERN,
+        target_bytes,
+        FIXTURE_CHUNK_BYTES,
+    )?;
     writer.flush().map_err(|error| error.to_string())?;
     writer
         .get_ref()
@@ -150,6 +140,80 @@ fn generate_fixture(path: &Path, target_bytes: u64) -> Result<(), String> {
         started.elapsed().as_millis()
     );
     Ok(())
+}
+
+fn write_fixture(
+    writer: &mut impl Write,
+    pattern: &str,
+    target_bytes: u64,
+    chunk_capacity: usize,
+) -> Result<u64, String> {
+    if pattern.is_empty() {
+        return Err("fixture pattern must not be empty".into());
+    }
+    let chunk_capacity = u64::try_from(chunk_capacity)
+        .map_err(|_| "fixture chunk capacity is too large".to_string())?;
+    if chunk_capacity == 0 {
+        return Err("fixture chunk capacity must be greater than zero".into());
+    }
+    if target_bytes == 0 {
+        return Ok(0);
+    }
+
+    let pattern = pattern.as_bytes();
+    let mut chunk = Vec::with_capacity(chunk_capacity as usize);
+    let mut written = 0u64;
+    while written < target_bytes {
+        let remaining = target_bytes - written;
+        let chunk_len = remaining.min(chunk_capacity) as usize;
+        chunk.resize(chunk_len, 0);
+        let pattern_offset = (written % pattern.len() as u64) as usize;
+        for (index, byte) in chunk.iter_mut().enumerate() {
+            *byte = pattern[(pattern_offset + index) % pattern.len()];
+        }
+
+        // Chunks begin at a code-point boundary. A chunk may end in a partial
+        // code point, so retain only the prefix accepted by the UTF-8 validator.
+        let valid_len = match std::str::from_utf8(&chunk) {
+            Ok(_) => chunk.len(),
+            Err(error) => error.valid_up_to(),
+        };
+        let final_chunk = remaining <= chunk_capacity;
+        if final_chunk {
+            // Preserve the requested byte count without splitting a code point.
+            chunk[valid_len..].fill(b'x');
+            writer
+                .write_all(&chunk)
+                .map_err(|error| error.to_string())?;
+            written += chunk_len as u64;
+        } else {
+            if valid_len == 0 {
+                return Err("fixture chunk capacity is smaller than a code point".into());
+            }
+            writer
+                .write_all(&chunk[..valid_len])
+                .map_err(|error| error.to_string())?;
+            written += valid_len as u64;
+        }
+    }
+    Ok(written)
+}
+
+struct HashingWriter<'a, W> {
+    inner: &'a mut W,
+    hasher: &'a mut Sha256,
+}
+
+impl<W: Write> Write for HashingWriter<'_, W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let written = self.inner.write(bytes)?;
+        self.hasher.update(&bytes[..written]);
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
 }
 
 fn benchmark(path: &Path, expected_sha256: Option<&str>) -> Result<(), String> {
@@ -679,51 +743,56 @@ fn resident_bytes() -> Option<u64> {
     None
 }
 
-fn floor_utf8_boundary(bytes: &[u8]) -> usize {
-    let mut index = bytes.len();
-    while index > 0 {
-        index -= 1;
-        let byte = bytes[index];
-        let expected_len = if byte & 0x80 == 0 {
-            return bytes.len();
-        } else if byte & 0xe0 == 0xc0 {
-            2
-        } else if byte & 0xf0 == 0xe0 {
-            3
-        } else if byte & 0xf8 == 0xf0 {
-            4
-        } else {
-            continue;
-        };
-        return if bytes.len() - index < expected_len {
-            index
-        } else {
-            bytes.len()
-        };
-    }
-    bytes.len()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn truncates_incomplete_utf8_tail_including_lone_leading_byte() {
-        assert_eq!(floor_utf8_boundary(&[b'a', 0xf0]), 1);
-        assert_eq!(floor_utf8_boundary(&[b'a', 0xf0, 0x9f]), 1);
-        assert_eq!(floor_utf8_boundary(&[b'a', 0xf0, 0x9f, 0x98]), 1);
-        assert_eq!(floor_utf8_boundary("a😀".as_bytes()), "a😀".len());
+    fn fixture_bytes(target_bytes: u64, chunk_capacity: usize) -> Vec<u8> {
+        let mut output = Vec::new();
+        let written = write_fixture(&mut output, PATTERN, target_bytes, chunk_capacity).unwrap();
+        assert_eq!(written, target_bytes);
+        output
+    }
+
+    fn reference_fixture_bytes(target_bytes: usize) -> Vec<u8> {
+        let mut output = Vec::with_capacity(target_bytes);
+        let mut pattern = PATTERN.chars().cycle();
+        while output.len() < target_bytes {
+            let character = pattern.next().unwrap();
+            let mut encoded = [0u8; 4];
+            let encoded = character.encode_utf8(&mut encoded).as_bytes();
+            let remaining = target_bytes - output.len();
+            if encoded.len() <= remaining {
+                output.extend_from_slice(encoded);
+            } else {
+                output.resize(target_bytes, b'x');
+            }
+        }
+        output
     }
 
     #[test]
-    fn generated_fixture_is_exact_and_valid_utf8() {
+    fn fixture_writer_is_exact_and_valid_across_chunk_and_code_point_boundaries() {
+        for chunk_capacity in [4, 7, 16, 31, 64, PATTERN.len(), PATTERN.len() + 1] {
+            for target_bytes in 0..=512u64 {
+                let actual = fixture_bytes(target_bytes, chunk_capacity);
+                assert_eq!(actual.len() as u64, target_bytes);
+                assert!(std::str::from_utf8(&actual).is_ok());
+                assert_eq!(actual, reference_fixture_bytes(target_bytes as usize));
+            }
+        }
+    }
+
+    #[test]
+    fn generated_fixture_regression_is_exact_and_valid_utf8() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("fixture.txt");
-        generate_fixture(&path, 1_000_003).unwrap();
-        let bytes = std::fs::read(&path).unwrap();
-        assert_eq!(bytes.len(), 1_000_003);
-        assert!(std::str::from_utf8(&bytes).is_ok());
+        for target_bytes in [0, 1, 2, 3, 1_000_003, 26_214_401] {
+            generate_fixture(&path, target_bytes).unwrap();
+            let bytes = std::fs::read(&path).unwrap();
+            assert_eq!(bytes.len() as u64, target_bytes);
+            assert!(std::str::from_utf8(&bytes).is_ok());
+        }
     }
 
     #[test]
