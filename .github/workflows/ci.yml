@@ -13,6 +13,9 @@ env:
   CARGO_TERM_COLOR: always
   RUST_TOOLCHAIN: "1.100.1"
   CARGO_INCREMENTAL: "0"
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultObjectFormat
+  GIT_CONFIG_VALUE_0: sha256
 
 jobs:
   quality-format:
