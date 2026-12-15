@@ -85,7 +85,7 @@ jobs:
       - run: cargo run --locked -p xtask -- validate docs --root .
       - uses: taiki-e/install-action@a6e797e4c69e0e5909726ff239b754f9d9cb4380 # v2.62.3
         with:
-          tool: cargo-deny
+          tool: cargo-deny@0.22.3
       - run: cargo deny --locked check all
 
   package:

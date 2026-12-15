@@ -2,8 +2,10 @@
 all-features = true
 
 [advisories]
-# cargo-deny 0.18 version 2 denies vulnerabilities, unmaintained, unsound, and notices by default.
+# Use the version 2 policy schema and make maintenance and soundness policy explicit.
 version = 2
+unmaintained = "all"
+unsound = "all"
 yanked = "deny"
 
 [licenses]
