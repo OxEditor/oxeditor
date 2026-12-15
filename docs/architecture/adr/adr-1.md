@@ -23,6 +23,7 @@ Use a **chunked piece table over immutable file-backed and heap sources** as the
 - Start with 64–256 KiB chunks and an 8–16 MiB bounded read cache, then calibrate.
 - Keep heap chunks immutable and shared; represent the document as ordered source spans.
 - Store positions as `u64` UTF-8 byte offsets; split pieces only at code-point boundaries.
+- Check inverse-range and resulting document-length arithmetic before edits mutate pieces, sources, length, revision, or undo history. Overflow returns `DocumentError::SizeOverflow`; an edit resulting in exactly `u64::MAX` bytes remains valid.
 - Move selections by grapheme cluster using stable anchors and revision-checked edits.
 - Maintain a sparse line index with checkpoints every 64 KiB or 256 lines; build incrementally with bounded scans and progress.
 - Materialize only bounded viewport, clipboard, and search windows.

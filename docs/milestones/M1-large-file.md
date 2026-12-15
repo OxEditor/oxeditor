@@ -48,6 +48,7 @@ Source: SRC-REF-05
 - Randomized differential edits match a small `String` reference.
 - UTF-8 boundaries, grapheme movement, CJK width, LF/CRLF, empty files, and huge lines pass.
 - Selections/anchors map correctly; undo grouping and revision conflicts are tested.
+- Edit offsets and lengths use checked arithmetic; inverse-range or resulting-size overflow returns a dedicated error before mutation. Debug and release tests cover deletion of `u64::MAX - 1..u64::MAX` with undo restoring exactly `u64::MAX`, and insertion at `u64::MAX` rejection, including unchanged undo/redo history.
 - Edit/save/reopen preserves expected content and SHA-256 where byte preservation is required.
 - No-edit save preserves original bytes, BOM, and newline convention.
 - Injected sync/write/replace failures and cancellation leave the original intact.
