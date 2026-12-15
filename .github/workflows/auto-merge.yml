@@ -142,8 +142,23 @@ jobs:
                 }
               }
 
-              const { data: protection } = await api.rest.repos.getBranchProtection({ ...context.repo, branch: pr.base.ref });
-              const contexts = protection.required_status_checks && protection.required_status_checks.contexts || [];
+              let contexts = [];
+              const { data: rulesets } = await api.rest.repos.getRulesetsForBranch({ ...context.repo, branch: pr.base.ref });
+              for (const ruleset of rulesets) {
+                for (const rule of ruleset.rules || []) {
+                  if (rule.type === 'required_status_checks') {
+                    contexts.push(...(rule.parameters.required_status_checks || []).map(check => check.context));
+                  }
+                }
+              }
+              if (!contexts.length) {
+                try {
+                  const { data: protection } = await api.rest.repos.getBranchProtection({ ...context.repo, branch: pr.base.ref });
+                  contexts = protection.required_status_checks && protection.required_status_checks.contexts || [];
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                }
+              }
               if (!contexts.length) return record(false, ['Branch protection has no explicit required status checks; refusing to infer safety.']);
               decision.required_checks = contexts;
               const checks = await api.paginate(api.rest.checks.listForRef, { ...context.repo, ref: pr.head.sha, per_page: 100 });
