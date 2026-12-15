@@ -22,9 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -38,9 +45,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -61,9 +75,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -83,9 +104,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -115,9 +143,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -145,9 +180,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -192,9 +234,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -210,9 +259,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: taiki-e/install-action@a6e797e4c69e0e5909726ff239b754f9d9cb4380 # v2.62.3
         with:
           tool: cargo-deny
@@ -225,9 +281,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # GitHub currently does not expose the default PR merge ref for this
-          # SHA-256 repository. Test the exact proposed head instead.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # checkout v4 recognizes 40-character commit IDs, not 64-character
+          # SHA-256 IDs. Fetch the proposed branch, then verify HEAD exactly.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify the exact proposed commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}

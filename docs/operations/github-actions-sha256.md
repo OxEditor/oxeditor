@@ -4,11 +4,11 @@
 
 The public repository uses SHA-256 Git object IDs. An authorized push and a fresh clone were verified on 2026-12-15. Hosted CI is a separate compatibility surface and must not be inferred from those results.
 
-The first hosted pull-request run failed before compilation because the default pull-request checkout tried to fetch `refs/pull/<number>/merge`, which GitHub did not expose for this repository. No Rust test or build ran in that attempt.
+The first hosted pull-request run failed before compilation because the default pull-request checkout tried to fetch `refs/pull/<number>/merge`, which GitHub did not expose for this repository. A second attempt supplied the 64-character head ID directly, but `actions/checkout` v4 treated it as a branch name because it only recognizes 40-character commit IDs. No Rust test or build ran in either attempt.
 
 ## Current CI behavior
 
-`.github/workflows/ci.yml` explicitly checks out `github.event.pull_request.head.sha` for pull requests. This tests the exact proposed head commit without executing the synthetic merge ref. Push and manual runs use `github.sha`.
+`.github/workflows/ci.yml` checks out the proposed head branch (including the fork repository when applicable) with persisted credentials disabled. Every job then verifies that `git rev-parse HEAD` exactly equals the SHA from the triggering event. A branch race therefore fails closed instead of testing an unexpected commit. Push and manual runs use their triggering ref with the same exact-commit assertion.
 
 Consequences:
 
@@ -21,7 +21,7 @@ Do not describe this workaround as full GitHub Actions SHA-256 support. Preserve
 
 ## Acceptance evidence to collect
 
-1. Open a PR and confirm every CI job checks out the requested head SHA.
+1. Open a PR and confirm every CI job checks out the proposed branch and verifies the exact event SHA before running tools.
 2. Record required-check success or failure from the hosted run, not from local tests.
 3. Verify Linux, Windows, and macOS results independently.
 4. Test a tagged release only after explicit release authorization.
