@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/ox-core",
+    "crates/ox-fs",
 ]
 resolver = "3"
 
@@ -11,6 +12,7 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
+tempfile = "3.23"
 thiserror = "2.0"
 unicode-segmentation = "1.12"
 
