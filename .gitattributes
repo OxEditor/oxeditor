@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.msix binary
+*.snap binary
+*.app binary
+Cargo.lock linguist-generated=true

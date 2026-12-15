@@ -1,0 +1,27 @@
+/target/
+**/target/
+**/*.rs.bk
+__pycache__/
+*.pyc
+*.pdb
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+.claude/settings.local.json
+.agent/
+.oxeditor/
+
+# Generated fixtures and benchmarks
+/fixtures/generated/
+/benchmarks/results/
