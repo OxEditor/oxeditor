@@ -1,0 +1,112 @@
+[
+  {
+    "key": "GOV-1",
+    "title": "Register and install the OxEditor organization GitHub App",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": ".github/github-app-manifest.json",
+    "verdict": "PLANNED",
+    "body": "## Summary\n\nAutomation needs a least-privilege organization App identity without storing model credentials in GitHub.\n\n## Context\n\n- Source: `.github/github-app-manifest.json`\n- Verification status: `planned`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] User registers the App from the manifest and installs it only on OxEditor/oxeditor.\n- [ ] App ID and private key are stored outside the repository.\n- [ ] Local token minting succeeds with only approved permissions.\n- [ ] No token/private key appears in Git history, logs, or workflow output.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-2",
+    "title": "Migrate local governance to GitHub-native Issues, labels, milestones, and Project",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "priority: P0",
+      "status: in-progress",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "docs/governance/github-native.md",
+    "verdict": "IN_PROGRESS",
+    "body": "## Summary\n\nIssues and governance are currently local Markdown only.\n\n## Context\n\n- Source: `docs/governance/github-native.md`\n- Verification status: `in_progress`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Create the full label taxonomy and M0-M5 milestones.\n- [ ] Import bootstrap issues and review findings idempotently.\n- [ ] Create the OxEditor Delivery Project and required views.\n- [ ] Publish the local-ID-to-GitHub-number map.\n- [ ] Make GitHub Issues authoritative and archive local records.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-3",
+    "title": "Complete full-workspace CI/CD and platform-isolated quality gates",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: platform",
+      "priority: P0",
+      "status: in-progress",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": ".github/workflows/ci.yml",
+    "verdict": "IN_PROGRESS",
+    "body": "## Summary\n\nCI does not yet enforce the documented full quality, dependency, documentation, benchmark, and release gates.\n\n## Context\n\n- Source: `.github/workflows/ci.yml`\n- Verification status: `in_progress`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Stable quality-gate runs fmt, full-workspace Clippy/tests/release build, cargo deny, docs links, and matrix validation.\n- [ ] Linux/Windows/macOS shared-core and GUI jobs are independent.\n- [ ] GUI smoke proves readiness rather than timeout.\n- [ ] 1 GB benchmark verifies expected hash and budgets.\n- [ ] Release packaging includes only platforms that passed their own checks.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-4",
+    "title": "Enforce context-isolated local Author and Reviewer agents",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "priority: P0",
+      "status: in-progress",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "scripts/agents/policy.json",
+    "verdict": "IN_PROGRESS",
+    "body": "## Summary\n\nAuthor and Reviewer must never share context, worktree, transcript, environment, or merge authority.\n\n## Context\n\n- Source: `scripts/agents/policy.json`\n- Verification status: `in_progress`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Separate processes, worktrees, environment allowlists, prompts, transcripts, and audit logs.\n- [ ] Author cannot review, approve, merge, or alter protections.\n- [ ] Reviewer is read-only and cannot edit or merge.\n- [ ] Mock isolation test passes.\n- [ ] Model credentials remain local and absent from GitHub.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-5",
+    "title": "Configure main ruleset, CODEOWNERS, required checks, and controlled auto-merge",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "scripts/github/configure-repository.sh",
+    "verdict": "PLANNED",
+    "body": "## Summary\n\nMain is not protected and automation eligibility is not enforced by GitHub.\n\n## Context\n\n- Source: `scripts/github/configure-repository.sh`\n- Verification status: `planned`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Require PRs, independent approval, resolved conversations, fresh approvals, and quality-gate.\n- [ ] Block force pushes/deletions and apply rules to administrators.\n- [ ] Add CODEOWNERS and sensitive-path review requirements.\n- [ ] Enable auto-merge only for policy-approved low-risk PRs using the App token.\n- [ ] Prove automation cannot change its own protections.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-6",
+    "title": "Automate per-platform release artifacts and manifests",
+    "labels": [
+      "type: chore",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "milestone": "M4 — Cross-Platform Distribution",
+    "source": ".github/workflows/release.yml",
+    "verdict": "PLANNED",
+    "body": "## Summary\n\nRelease packaging must be platform-gated and must not imply untested platform support.\n\n## Context\n\n- Source: `.github/workflows/release.yml`\n- Verification status: `planned`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Tagged releases build each platform only after its required checks pass.\n- [ ] Artifacts include licenses, checksums, and platform manifest.\n- [ ] Failed/skipped/not-run platforms are explicit.\n- [ ] Signing, notarization, Snap, MSIX, and Mac App Store credentials remain external secrets.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "GOV-7",
+    "title": "Import existing implementation in buildable issue-linked batches",
+    "labels": [
+      "type: chore",
+      "area: core",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "docs/governance/github-native.md",
+    "verdict": "PLANNED",
+    "body": "## Summary\n\nThe repository has no history; existing work must be imported without broken intermediate manifests or untraceable changes.\n\n## Context\n\n- Source: `docs/governance/github-native.md`\n- Verification status: `planned`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Each batch links the relevant GitHub Issue and passes applicable tests/build.\n- [ ] Intermediate workspace manifests reference only committed members.\n- [ ] Commit identity and co-author attribution are correct.\n- [ ] No secrets or generated fixtures are committed.\n- [ ] Clean-clone build passes after import.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  }
+]

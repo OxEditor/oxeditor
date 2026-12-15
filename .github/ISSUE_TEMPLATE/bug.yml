@@ -1,0 +1,170 @@
+name: Bug report
+description: Report incorrect behavior, data loss, or a regression.
+title: '[Bug]: '
+labels:
+- 'type: bug'
+body:
+- type: markdown
+  attributes:
+    value: 'Thanks for reporting a bug. Remove secrets, private paths, and personal data.
+
+      For data loss or corruption, say so clearly and preserve the original file.
+
+      Report exploitable security issues privately at https://github.com/OxEditor/oxeditor/security/advisories/new, not here.
+
+      '
+- type: input
+  id: summary
+  attributes:
+    label: Summary
+    description: What happened, and what did you expect?
+  validations:
+    required: true
+- type: input
+  id: build
+  attributes:
+    label: Context
+    description: Enter a version/commit, or "documentation-only / not buildable".
+  validations:
+    required: true
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: bug'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    description: Data loss or a security threat is P0; required milestone behavior is P1.
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose the single milestone whose gate this bug affects.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: dropdown
+  id: platform
+  attributes:
+    label: Operating system
+    options:
+    - Windows 11
+    - Windows 10
+    - Linux
+    - macOS
+    - Other
+  validations:
+    required: true
+- type: textarea
+  id: reproduction
+  attributes:
+    label: Reproduction steps
+    description: Give exact steps, fixture details, and whether the issue is intermittent.
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: Expected behavior
+  validations:
+    required: true
+- type: textarea
+  id: actual
+  attributes:
+    label: Actual behavior
+  validations:
+    required: true
+- type: dropdown
+  id: data-loss
+  attributes:
+    label: Data loss or file corruption?
+    options:
+    - false
+    - true
+    - Unsure
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Describe a deterministic regression test and the expected result, including byte preservation where relevant.
+  validations:
+    required: true
+- type: textarea
+  id: evidence
+  attributes:
+    label: Test Evidence
+    description: Include relevant commands/results and whether they passed, failed, were skipped, or were not run.
+- type: textarea
+  id: compatibility
+  attributes:
+    label: References
+    description: If applicable, provide a matrix capability ID and sanitized source reference. Reference behavior is not an
+      OxEditor guarantee.
+- type: textarea
+  id: recovery
+  attributes:
+    label: Risks / Rollback
+    description: Note recovery attempts, affected user data, and any file I/O, plugin, security, or platform risk.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues.
+      required: true
+    - label: I removed secrets and private information.
+      required: true
+    - label: I preserved the original file if data loss is possible.
+      required: true
+    - label: I am not disclosing an exploitable vulnerability in this public form.
+      required: true
+- type: textarea
+  id: canonical-scope
+  attributes:
+    label: Scope
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true

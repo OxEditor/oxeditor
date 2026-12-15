@@ -1,0 +1,137 @@
+name: Epic
+description: Define a measurable multi-issue outcome and its acceptance gates.
+title: '[Epic]: '
+labels:
+- 'type: epic'
+body:
+- type: markdown
+  attributes:
+    value: 'An epic coordinates child issues; each child keeps its own type, area, priority, evidence, and primary milestone.
+
+      This epic has exactly one primary milestone. Do not include secrets, private paths, or personal data.
+
+      '
+- type: input
+  id: summary
+  attributes:
+    label: Summary
+    description: State the user or delivery outcome in one or two sentences.
+  validations:
+    required: true
+- type: textarea
+  id: problem
+  attributes:
+    label: Context
+    description: Why is this outcome needed, and what measurable result defines success?
+  validations:
+    required: true
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: epic'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    description: P0 blocks a milestone or threatens data/security; P1 is required core work; P2 is planned follow-up; P3 is
+      deferrable.
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose exactly one milestone for this epic's outcome.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Scope
+    description: List included outcomes and intended child work.
+  validations:
+    required: true
+- type: textarea
+  id: non-goals
+  attributes:
+    label: Non-goals
+    description: What will this epic deliberately not deliver?
+  validations:
+    required: true
+- type: textarea
+  id: children
+  attributes:
+    label: References
+    description: Link existing child issues; describe missing work and ordering. Do not reuse issue numbers.
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Give measurable gates, deterministic test IDs where applicable, and required platforms.
+  validations:
+    required: true
+- type: textarea
+  id: compatibility
+  attributes:
+    label: Compatibility IDs and sources
+    description: Link capability IDs, sanitized source references, retrieval dates, and edition/version uncertainty, or None.
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Identify data safety, plugins, file I/O, security, packaging, public APIs, benchmarks, and rollback implications.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues and epics.
+      required: true
+    - label: I selected one primary milestone and included measurable acceptance gates.
+      required: true
+    - label: I removed secrets and private information.
+      required: true
+- type: textarea
+  id: canonical-test-evidence
+  attributes:
+    label: Test Evidence
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

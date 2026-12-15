@@ -1,0 +1,145 @@
+name: Chore
+description: Plan maintenance without direct user-visible behavior change.
+title: '[Chore]: '
+labels:
+- 'type: chore'
+body:
+- type: markdown
+  attributes:
+    value: 'Use this form for maintenance, dependency/toolchain housekeeping, or repository hygiene.
+
+      If user-visible behavior changes, use the feature or bug form. Sensitive maintenance still requires human approval.
+
+      '
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: chore'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose the single milestone that owns this maintenance.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: rationale
+  attributes:
+    label: Summary
+    description: What is stale, unreliable, or blocked, and why should it be maintained now?
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Scope
+    description: List affected files/components and explicitly exclude unrelated behavior changes.
+  validations:
+    required: true
+- type: textarea
+  id: approach
+  attributes:
+    label: Proposed approach
+    description: Describe the maintenance steps and any generated or lockfile changes.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Provide deterministic verification commands and expected results, including clean-checkout checks where relevant.
+  validations:
+    required: true
+- type: dropdown
+  id: sensitivity
+  attributes:
+    label: Sensitive areas
+    description: Choose the most significant; describe others in risks.
+    options:
+    - None known
+    - Plugins or public API
+    - File I/O or recovery
+    - Security or privacy
+    - Packaging or release
+    - Benchmark or acceptance threshold
+    - Dependency or toolchain
+  validations:
+    required: true
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Include supply-chain concerns, affected platforms, dependencies, and recovery steps.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues.
+      required: true
+    - label: This task does not intentionally change user-visible behavior.
+      required: true
+    - label: I understand dependency, security, packaging, and policy changes require human review.
+      required: true
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-test-evidence
+  attributes:
+    label: Test Evidence
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+- type: textarea
+  id: canonical-references
+  attributes:
+    label: References
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

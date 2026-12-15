@@ -1,0 +1,16 @@
+{
+  "name": "OxEditor Repository Automation",
+  "url": "https://github.com/OxEditor/oxeditor",
+  "description": "Local, auditable repository configuration and issue synchronization for OxEditor. No webhook is required.",
+  "public": false,
+  "default_events": [],
+  "default_permissions": {
+    "actions": "read",
+    "administration": "write",
+    "checks": "read",
+    "contents": "write",
+    "issues": "write",
+    "metadata": "read",
+    "pull_requests": "write"
+  }
+}

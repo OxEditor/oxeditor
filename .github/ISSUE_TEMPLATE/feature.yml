@@ -1,0 +1,156 @@
+name: Feature request
+description: Propose a measurable OxEditor capability.
+title: '[Feature]: '
+labels:
+- 'type: feature'
+body:
+- type: markdown
+  attributes:
+    value: 'Propose behavior, not proprietary assets. Include a user scenario and acceptance test.
+
+      Feature requests do not authorize commits, remotes, or implementation by themselves.
+
+      '
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: feature'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    description: P1 is required core milestone work; P2 is planned follow-up; P3 is deferrable.
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose exactly one milestone that should own delivery.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: problem
+  attributes:
+    label: Summary
+    description: Who needs this, and what task cannot be completed today?
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed behavior
+    description: Describe the intended workflow and important edge cases.
+  validations:
+    required: true
+- type: textarea
+  id: non-goals
+  attributes:
+    label: Non-goals
+    description: What is explicitly out of scope?
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Provide deterministic test IDs, expected results, and relevant platforms.
+  validations:
+    required: true
+- type: input
+  id: capability
+  attributes:
+    label: References
+    description: Use an existing matrix ID or propose a new one.
+- type: input
+  id: source
+  attributes:
+    label: Sanitized source reference and retrieval date
+    description: Use SRC-REF-* or SRC-TECH-* and the approved baseline date; note edition/version uncertainty.
+- type: dropdown
+  id: sensitivity
+  attributes:
+    label: Sensitive areas
+    description: Choose the most significant; describe others in risks.
+    options:
+    - None known
+    - Plugins or public API
+    - File I/O or recovery
+    - Security or privacy
+    - Packaging or release
+    - Benchmark or acceptance threshold
+    - Dependency or toolchain
+  validations:
+    required: true
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Include platform deviations, data safety, and recovery considerations.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues.
+      required: true
+    - label: This proposal uses original work and does not request proprietary assets.
+      required: true
+    - label: I understand sensitive changes require human approval.
+      required: true
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-scope
+  attributes:
+    label: Scope
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-test-evidence
+  attributes:
+    label: Test Evidence
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

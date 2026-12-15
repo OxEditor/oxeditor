@@ -1,0 +1,77 @@
+[
+  {
+    "key": "ISSUE-1",
+    "title": "M0 foundation and evidence baseline",
+    "labels": [
+      "type: epic",
+      "area: core",
+      "area: platform",
+      "area: automation",
+      "priority: P0",
+      "status: in-progress",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "issues/archive/1-m0-foundation.md",
+    "verdict": "MIGRATED",
+    "body": "## Summary\n\nOxEditor has an approved product and governance plan but no buildable implementation. M0 must establish the repository, toolchain, minimal desktop build, CI definitions, and sourced compatibility evidence without overstating what exists.\n\n中文摘要：建立可构建、可验证、可治理的M0基础；当前文档批次不等于M0完成。\n\n## Context\n\n- Source: `issues/archive/1-m0-foundation.md`\n- Verification status: `migrated`\n\n## Scope\n\n- Local Git setup, ignore/attribute policy, Rust 1.100.1 pin, workspace and minimal GPUI app.\n- Linux/Windows/macOS CI definitions; hosted execution only after remote authorization.\n- Original architecture, governance, research, compatibility matrix, issue templates, and help examples.\n- Linux desktop smoke path with honest display/runner skip reporting.\n\n### Out of scope\n\n- Creating a remote, pushing, committing, or exposing credentials.\n- Completing M1 document behavior or claiming the full M1 benchmark gate.\n- Claiming hosted GitHub SHA-256 support before verification.\n- Claiming exact Reference Editor version parity.\n\n## Acceptance Criteria\n\n- [x] `M0-REPO-001`: local SHA-256 repository policy is present; no remote; no commit made.\n- [x] `M0-TOOLCHAIN-001`: Rust 1.100.1 is pinned and verification uses `cargo +1.100.1`.\n- [x] `M0-BUILD-001`: minimal GPUI app builds and remains running during a 10-second Linux startup probe.\n- [x] `M0-CI-001`: Linux/Windows/macOS workflow definitions exist; hosted runs are not reported as passed.\n- [x] `M0-DOCS-001`: research cites official URLs with 2026-12-15 baseline and preserves version/edition uncertainty.\n- [x] `M0-MATRIX-001`: matrix rows have capability ID, URL, edition, `planned` status, acceptance test, and milestone.\n- [x] `M0-HELP-1`: original help examples use official-aligned routes and passed the documentation agent's link check.\n- [x] `M0-GOV-001`: issue/label/automation policy and templates exist; AI self-approval is forbidden.\n- [ ] `M0-SMOKE-001`: full GUI launch/open/edit/save/undo/reopen remains pending; shell startup only is verified.\n- [ ] `M0-GATE-001`: fmt, full-workspace Clippy, tests, and release build pass; clean-clone verification remains pending because no commit is authorized.\n\n## Test Evidence\n\n- `git rev-parse --show-object-format` → `sha256`; branch `main`; no remote.\n- `cargo +1.100.1 fmt --all -- --check` → passed.\n- Full-workspace Clippy with `-D warnings` → passed.\n- `cargo +1.100.1 test --locked --workspace` → 53 passed, 0 failed.\n- `cargo +1.100.1 build --release --locked --workspace` → passed.\n- `cargo +1.100.1 check -p oxeditor` and GPUI Clippy → passed.\n- Linux startup probes → debug and release executables remained alive for 10 seconds and were stopped intentionally. Screenshot capture failed under the available Wayland/X11 capture tools, so no visual claim is made.\n- Hosted CI, Windows/macOS builds, full GUI editing, and clean-clone verification are not claimed.\n\n## Risks / Rollback\n\n- GPUI is pre-1.0: pin a verified release/commit and lockfile.\n- GUI environments may be unavailable: report skipped.\n- SHA-256 hosting and `gh` interoperability are unverified: do not create a remote.\n- Rollback removes/reverts only authorized scaffold changes; no user data or secrets are touched.\n\n## References\n\n- https://github.com/zed-industries/gpui\n- SRC-REF-09\n- SRC-REF-10\n- SRC-REF-13\n- SRC-REF-02\n\nDepends on authorized build/repository scaffolding and available GPUI/Linux dependencies.\n"
+  },
+  {
+    "key": "ISSUE-2",
+    "title": "M1 document core and 1 GB vertical slice",
+    "labels": [
+      "type: epic",
+      "area: core",
+      "area: large-file",
+      "area: encoding",
+      "area: search",
+      "area: platform",
+      "priority: P0",
+      "status: in-progress",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "issues/archive/2-m1-document-core.md",
+    "verdict": "MIGRATED",
+    "body": "## Summary\n\nOxEditor needs a trustworthy large-file workflow: open, edit, save, undo, redo, find, and reopen exactly 1,000,000,000 bytes of valid UTF-8 within bounded memory and responsive latency budgets.\n\n中文摘要：实现以数据安全为底线的10亿字节编辑闭环，并在Windows、Linux、macOS三平台复测。\n\n## Context\n\n- Source: `issues/archive/2-m1-document-core.md`\n- Verification status: `migrated`\n\n## Scope\n\n- Disk-backed chunked piece table, sparse line index, selections/anchors, transactions, undo/coalescing.\n- Streaming/atomic file I/O, encoding/newline handling, recovery, progress/status.\n- Baseline find/replace with bounded windows and cancellation.\n- Deterministic fixtures, differential tests, benchmark harness, and desktop smoke coverage.\n\n### Out of scope\n\n- 16 TB parity or Reference Editor Large File Controller UI.\n- Full CSV/compare/plugins/macros or store packaging.\n- Whole-file `String` or in-memory rope as the primary model.\n- Persisted undo without an approved storage design.\n\n## Acceptance Criteria\n\n- [x] `M1-FIXTURE-001`: generate a valid UTF-8 fixture of exactly 1,000,000,000 bytes and record SHA-256/generation command.\n- [ ] `M1-FIXTURE-002`: cover many lines, CRLF, non-ASCII, combining/ZWJ, CJK, empty file, and multi-megabyte single line. Small unit fixtures cover several cases; the 1 GB matrix is incomplete.\n- [ ] `M1-CORE-1`: randomized differential edits and UTF-8/undo tests pass; grapheme movement, anchor mapping integration, and coalescing remain incomplete.\n- [ ] `M1-VIEW-001`: headless first 64 KiB read is sub-millisecond; GUI first viewport and warm scrolling p95 remain unmeasured.\n- [ ] `M1-MEM-001`: post-review process RSS growth was 524,288 bytes; document-owned heap is not separately instrumented.\n- [ ] `M1-SEARCH-001`: first search results ≤200 ms on the 1 GB fixture; results/cancellation are correct.\n- [ ] `M1-SAVE-001`: unchanged 1 GB atomic save/reopen SHA-256 matches; edited-content/BOM/newline roundtrip remains partial.\n- [ ] `M1-FAILURE-001`: injected read failure leaves the original untouched on Linux; Windows replace/sharing cases remain open.\n- [ ] `M1-RECOVERY-001`: interrupted work recovers without silently overwriting newer external changes.\n- [ ] `M1-PLATFORM-1`: full gate repeated on Windows, Linux, and macOS with published hardware/cache conditions.\n\n## Test Evidence\n\nSee [the 2026-12-15 Linux headless benchmark](https://github.com/OxEditor/oxeditor/blob/main/docs/benchmarks/2026-12-15-linux-1gb.md). The exact 1,000,000,000-byte fixture has SHA-256 `d82b85349f1d382f54108bb60142f5bff225b1fab2db503dd395f74536af5efc`. Post-review measurements: line index 735 ms, stream 4,509 ms, unchanged atomic save/reopen 2,809 ms with verified expected hash, process RSS growth 524,288 bytes. Headless tests cover randomized edits, UTF-8 boundaries, undo/redo, source reclamation, line/column indexing, newline styles, keymaps, stale-save rejection, Save As, symlink safety, and Linux save failure. This is not the full M1 gate.\n\n## Risks / Rollback\n\n- Piece-table/index complexity: use differential and soak tests.\n- Cache/I/O latency: publish bounded-cache and background-I/O measurements.\n- Windows replacement semantics: preserve original on every failure path.\n- External edits/recovery conflicts: require explicit user resolution.\n- Rollback must never delete or truncate user documents; keep temporary recovery artifacts per policy.\n\n## References\n\n- SRC-REF-05\n- SRC-REF-06\n- https://docs.rs/ropey/latest/ropey/\n- https://github.com/zed-industries/gpui\n\nDepends on M0 build foundation and [ADR 1](https://github.com/OxEditor/oxeditor/blob/main/docs/architecture/adr/adr-1.md).\n"
+  },
+  {
+    "key": "ISSUE-3",
+    "title": "Compatibility research and evidence baseline",
+    "labels": [
+      "type: research",
+      "area: core",
+      "area: ui",
+      "area: csv",
+      "area: search",
+      "area: encoding",
+      "area: plugins",
+      "area: platform",
+      "priority: P1",
+      "status: in-progress",
+      "automation: candidate"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "issues/archive/3-compatibility-research.md",
+    "verdict": "MIGRATED",
+    "body": "## Summary\n\nCompatibility claims need official sources, edition/version context, stable capability IDs, and testable acceptance criteria. Documentation research is underway, but several facts remain unverified.\n\nThis `in-progress` state describes research only; it does not mean capabilities are implemented.\n\n中文摘要：研究已建立文档基线，但默认菜单树、版本与版本间功能差异仍需验证；不能把资料当作实现结果。\n\n## Context\n\n- Source: `issues/archive/3-compatibility-research.md`\n- Verification status: `migrated`\n\n## Scope\n\n- Maintain the source register, feature/UI findings, and compatibility matrix.\n- Verify complete released-build menu/toolbar defaults and edition boundaries using documented observations only.\n- Expand shortcut/context mappings and help route metadata.\n- Record platform deviations and clean-room boundaries.\n\n### Out of scope\n\n- Copying proprietary text, screenshots, icons, binaries, plugins, or SDK headers.\n- Claiming exact current Reference Editor version without confirmation.\n- Reverse-engineering or importing proprietary implementation.\n- Creating a remote or publishing research assets.\n\n## Acceptance Criteria\n\n- [ ] `RES-001`: every matrix row has a stable ID, official URL, edition/uncertainty, `planned` status, acceptance test, milestone, and retrieval date.\n- [ ] `RES-002`: 2026-12-15 baseline and an unconfirmed reference release/an older professional build version uncertainty are stated consistently.\n- [ ] `RES-003`: large-file claims and benchmark conditions are cited without becoming OxEditor guarantees.\n- [ ] `RES-004`: menu taxonomy, default toolbars, special toolbars, customization, and layout findings are sourced.\n- [ ] `RES-005`: verified shortcut examples and CSV context sensitivity are mapped to future registry tests.\n- [ ] `RES-006`: plugin/macro limitations and original process-isolated SDK decision are documented.\n- [ ] `RES-007`: help routes follow official structure with original prose and no proprietary assets.\n- [ ] `RES-008`: unresolved menu-tree and Free/Professional questions have owners or explicit follow-up notes.\n- [ ] `RES-009`: matrix structure, IDs, URLs, statuses, and internal links validate.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\n- Documentation may change: retain retrieval dates and paraphrase carefully.\n- Edition boundaries may be unclear: mark unverified rather than guessing.\n- Route alignment may be mistaken for copied content: review originality and assets.\n- Rollback is a documentation revert only; preserve source history and capability IDs.\n\n## References\n\nPrimary indexes:\n\n- SRC-REF-02\n- SRC-REF-10\n- SRC-REF-13\n- SRC-REF-11\n- SRC-REF-20\n\nSee [the source register](https://github.com/OxEditor/oxeditor/blob/main/docs/research/sources.md) for the full URL inventory.\n"
+  },
+  {
+    "key": "ISSUE-4",
+    "title": "Host-native UI conformance across Windows, Linux, and macOS",
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "area: platform",
+      "area: a11y",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "issues/archive/4-platform-ui-conformance.md",
+    "verdict": "MIGRATED",
+    "body": "## Summary\n\nOxEditor must feel native on each host operating system rather than presenting one hard-coded Windows layout everywhere. Shared editor behavior must coexist with Windows, GNOME, KDE, and macOS interface conventions.\n\n中文摘要：共享编辑命令与功能模型，但窗口、菜单、工具栏、对话框、快捷键、主题和无障碍行为必须遵循宿主系统规范。\n\n## Context\n\n- Source: `issues/archive/4-platform-ui-conformance.md`\n- Verification status: `migrated`\n\n## Scope\n\n- Windows: Fluent/WinUI conventions, native window and menu integration, high contrast, DPI, IME.\n- macOS: Apple HIG, native menu bar and window conventions, toolbar/sidebar behavior, Dark Mode, accessibility, scoped file access.\n- Linux GNOME: GNOME HIG/Adwaita, header bars and client-side decorations where appropriate.\n- Linux KDE: KDE HIG/Kirigami/Breeze conventions, Plasma window and settings integration.\n- Shared command registry, semantic UI tokens, platform capability detection, and explicit user overrides.\n- Acceptance matrix covering layout, input, themes, accessibility, and dialogs.\n\n### Out of scope\n\n- Replacing GPUI with a different UI framework without a separate architectural decision.\n- Claiming pixel-perfect replication of every platform theme.\n- Copying proprietary icons, screenshots, or platform assets without appropriate licenses.\n- Hiding platform differences behind a single lowest-common-denominator layout.\n\n## Acceptance Criteria\n\n- [ ] `UI-PLATFORM-1`: a documented capability layer selects platform conventions and supports an explicit user override.\n- [ ] `UI-PLATFORM-2`: menus, toolbars, window controls, and dialogs follow the documented host convention on each target.\n- [ ] `UI-PLATFORM-3`: Windows high contrast, DPI, IME, and keyboard navigation pass.\n- [ ] `UI-PLATFORM-4`: macOS menu bar, Dark Mode, accessibility, IME, and scoped-file dialog behavior pass.\n- [ ] `UI-PLATFORM-5`: GNOME and KDE each receive a documented native layout/theme/input review.\n- [ ] `UI-PLATFORM-6`: shared editor commands produce equivalent behavior across platform adapters.\n- [ ] `UI-PLATFORM-7`: automated token/layout tests and manual platform acceptance evidence are recorded without overstating unrun platforms.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\nOfficial HIG sources and the distinction between verified platform guidance and OxEditor decisions are recorded in the linked guideline document.\n"
+  }
+]

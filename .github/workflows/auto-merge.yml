@@ -1,0 +1,189 @@
+name: Metadata-only auto-merge policy
+
+# This workflow deliberately has no checkout step and only reads PR metadata
+# through the API. It runs from the default branch, never from a PR head.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+  check_suite:
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    name: Evaluate low-risk auto-merge eligibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Evaluate metadata and record machine-readable decision
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          AUTO_MERGE_APP_TOKEN: ${{ secrets.AUTO_MERGE_APP_TOKEN }}
+        with:
+          script: |
+            const marker = '<!-- oxeditor-auto-merge-policy -->';
+            const appToken = process.env.AUTO_MERGE_APP_TOKEN;
+            // The App token is mandatory for merge actions. A read-only
+            // GITHUB_TOKEN fallback can only report why evaluation stopped.
+            const api = appToken ? require('@actions/github').getOctokit(appToken) : github;
+            const candidate = 'automation: candidate';
+            const exclusions = {
+              labels: ['automation: human-review', 'risk: high', 'type: security', 'area: plugins', 'area: store', 'compatibility: deviation'],
+              paths: [
+                '.github/', 'crates/ox-fs/', 'crates/ox-core/', 'crates/ox-plugin-host/', 'plugins/',
+                'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'deny.toml',
+                'xtask/', 'docs/compatibility/', 'docs/governance/', 'docs/benchmarks/',
+                'fixtures/', 'generated/', '.env', 'credentials', 'signing', 'notarization'
+              ],
+              public_api_suffixes: ['/src/lib.rs'],
+              generated_suffixes: ['.lock', '.generated', '.min.js']
+            };
+            const blockingLabels = new Set(exclusions.labels);
+            const readyStates = new Set(['status: ready', 'status: in-progress', 'status: review', 'status: verified']);
+
+            async function pullRequests(event) {
+              if (event.pull_request) return [event.pull_request];
+              const suite = event.check_suite;
+              if (!suite || !suite.head_sha) return [];
+              const response = await api.rest.repos.listPullRequestsAssociatedWithCommit({
+                ...context.repo, commit_sha: suite.head_sha, per_page: 100
+              });
+              return response.data.filter(pr => pr.state === 'open');
+            }
+
+            async function evaluate(pull) {
+              const { data: pr } = await api.rest.pulls.get({ ...context.repo, pull_number: pull.number });
+              const labels = (pr.labels || []).map(label => label.name);
+              const reasons = [];
+              const excludedLabels = labels.filter(label => blockingLabels.has(label));
+              const decision = { pr: pr.number, head_sha: pr.head.sha, candidate: labels.includes(candidate), exclusions: { excluded_labels: excludedLabels, matched_paths: [], generated_files: [] }, required_checks: [], approved_reviewers: 0, enabled: false };
+              const record = async (eligible, extraReasons = []) => {
+                reasons.push(...extraReasons);
+                if (!eligible && appToken) {
+                  try {
+                    await api.request('DELETE /repos/{owner}/{repo}/pulls/{pull_number}/auto_merge', { ...context.repo, pull_number: pr.number });
+                  } catch (error) {
+                    if (error.status !== 404) reasons.push(`Could not disable a previously enabled auto-merge: ${error.message}`);
+                  }
+                }
+                decision.eligible = eligible;
+                decision.reasons = reasons;
+                const report = [marker, '### Auto-merge policy decision', '', '```json', JSON.stringify(decision, null, 2), '```', '',
+                  eligible ? 'Eligible for repository auto-merge, subject to branch protection and any human release/approval gates.' : 'Merge blocked by policy. No untrusted PR code was checked out or executed.'
+                ].join('\n');
+                const comments = await api.paginate(api.rest.issues.listComments, { ...context.repo, issue_number: pr.number, per_page: 100 });
+                const existing = comments.find(comment => comment.user.type === 'Bot' && comment.body && comment.body.includes(marker));
+                if (existing) await api.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body: report });
+                else await api.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: report });
+              };
+
+              if (!decision.candidate) return record(false, ['Missing automation: candidate label.']);
+              if (!appToken) return record(false, ['AUTO_MERGE_APP_TOKEN is unavailable; merge actions are forbidden.']);
+              if (pr.draft || pr.state !== 'open') return record(false, ['PR must be open and ready for review.']);
+              if (excludedLabels.length) return record(false, ['Sensitive labels require human approval.']);
+              const prBody = pr.body || '';
+              if (!/^##\s+Test evidence\b/im.test(prBody) || !/^##\s+Risk and sensitive areas\b/im.test(prBody)) {
+                return record(false, ['PR must include Test evidence and Risk and sensitive areas sections.']);
+              }
+              const typeLabels = labels.filter(label => /^type: (epic|feature|spike|design|bug|research|docs|chore|security)$/.test(label));
+              const areaLabels = labels.filter(label => /^area: (core|large-file|ui|csv|search|encoding|plugins|a11y|platform|store|automation)$/.test(label));
+              const priorityLabels = labels.filter(label => /^priority: P[0-3]$/.test(label));
+              if (typeLabels.length !== 1 || areaLabels.length < 1 || priorityLabels.length !== 1 || !pr.milestone || !/^M[0-5]$/.test(pr.milestone.title)) {
+                return record(false, ['PR metadata requires one type, at least one area, one priority, and an M0-M5 milestone.']);
+              }
+
+              const issueReferences = [...prBody.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi)].map(match => Number(match[1]));
+              const uniqueIssues = [...new Set(issueReferences)];
+              if (uniqueIssues.length !== 1) return record(false, ['Expected exactly one linked issue using Closes/Fixes/Resolves #number.']);
+              const { data: issue } = await api.rest.issues.get({ ...context.repo, issue_number: uniqueIssues[0] });
+              if (issue.pull_request) return record(false, ['Closing reference must identify an issue, not another PR.']);
+              const issueLabels = issue.labels.map(label => label.name);
+              if (issue.state !== 'open' || !issueLabels.some(label => readyStates.has(label))) return record(false, ['Linked issue must be open with a ready/in-progress/review/verified status.']);
+              if (issueLabels.filter(label => label.startsWith('status: ')).length !== 1) return record(false, ['Linked issue has ambiguous workflow status.']);
+              if (!issue.milestone || !/^M[0-5]$/.test(issue.milestone.title)) return record(false, ['Linked issue has no valid M0-M5 milestone.']);
+              decision.linked_issue = issue.number;
+              decision.linked_issue_status = issueLabels.find(label => label.startsWith('status: '));
+
+              const files = await api.paginate(api.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 });
+              if (files.length >= 3000) return record(false, ['Too many changed files to classify safely.']);
+              decision.changed_files = files.length;
+              for (const file of files) {
+                const filename = file.filename;
+                const lower = filename.toLowerCase();
+                const normalized = filename.replaceAll('\\', '/');
+                const pathExcluded = exclusions.paths.some(pattern => {
+                  if (!pattern.endsWith('/')) return normalized === pattern || normalized.endsWith('/' + pattern) || lower.includes(pattern.toLowerCase());
+                  return normalized.startsWith(pattern) || normalized.includes('/' + pattern);
+                });
+                const generated = exclusions.generated_suffixes.some(suffix => lower.endsWith(suffix));
+                const publicApi = exclusions.public_api_suffixes.some(suffix => lower.endsWith(suffix));
+                if (pathExcluded || publicApi) decision.exclusions.matched_paths.push(filename);
+                if (generated) decision.exclusions.generated_files.push(filename);
+              }
+              if (decision.exclusions.matched_paths.length) return record(false, ['Sensitive, protection, dependency, packaging, file-I/O, public-API, or governance paths require human approval.']);
+              if (decision.exclusions.generated_files.length) return record(false, ['Generated or lockfile changes require human review.']);
+              for (const file of files) {
+                const patch = (file.patch || '').toLowerCase();
+                if (/(?:ghp_|github_pat_|-----begin (?:rsa |ec |openssh )?private key-----|AKIA[0-9A-Z]{16})/.test(patch)) {
+                  return record(false, ['Possible credential material in diff requires human review.']);
+                }
+              }
+
+              const { data: protection } = await api.rest.repos.getBranchProtection({ ...context.repo, branch: pr.base.ref });
+              const contexts = protection.required_status_checks && protection.required_status_checks.contexts || [];
+              if (!contexts.length) return record(false, ['Branch protection has no explicit required status checks; refusing to infer safety.']);
+              decision.required_checks = contexts;
+              const checks = await api.paginate(api.rest.checks.listForRef, { ...context.repo, ref: pr.head.sha, per_page: 100 });
+              const checkFailures = [];
+              for (const required of contexts) {
+                const matching = checks.filter(check => check.name === required);
+                if (!matching.length || matching.some(check => check.conclusion !== 'success')) checkFailures.push(`${required}: no fully successful check run`);
+              }
+              const { data: statuses } = await api.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: pr.head.sha });
+              for (const required of contexts) {
+                const matching = statuses.statuses.filter(status => status.context === required);
+                if (matching.length && matching.some(status => status.state !== 'success')) checkFailures.push(`${required}: required commit status is not successful`);
+              }
+              if (checkFailures.length) return record(false, checkFailures);
+
+              const reviews = await api.paginate(api.rest.pulls.listReviews, { ...context.repo, pull_number: pr.number, per_page: 100 });
+              const latest = new Map();
+              for (const review of reviews) latest.set(review.user.login, review);
+              const approvals = [...latest.values()].filter(review => review.state === 'APPROVED' && review.user.type !== 'Bot' && review.user.login !== pr.user.login && review.commit_id === pr.head.sha);
+              decision.approved_reviewers = approvals.length;
+              if (!approvals.length) return record(false, ['No independent human approval of the current head commit.']);
+
+              await api.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/enable_auto_merge', {
+                ...context.repo, pull_number: pr.number, merge_method: 'squash'
+              });
+              decision.enabled = true;
+              return record(true);
+            }
+
+            const pulls = await pullRequests(context.payload);
+            for (const pr of pulls) {
+              try {
+                await evaluate(pr);
+              } catch (error) {
+                if (appToken) {
+                  try {
+                    await api.request('DELETE /repos/{owner}/{repo}/pulls/{pull_number}/auto_merge', { ...context.repo, pull_number: pr.number });
+                  } catch (disableError) {
+                    if (disableError.status !== 404) core.warning(`Could not disable auto-merge for PR #${pr.number}: ${disableError.message}`);
+                  }
+                }
+                const decision = { pr: pr.number, head_sha: pr.head && pr.head.sha, eligible: false, enabled: false, reasons: [`Policy evaluation failed closed: ${error.message}`] };
+                const report = [marker, '### Auto-merge policy decision', '', '```json', JSON.stringify(decision, null, 2), '```', '', 'Merge blocked. No untrusted PR code was checked out or executed.'].join('\n');
+                await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: report });
+                core.warning(`Auto-merge evaluation failed closed for PR #${pr.number}: ${error.message}`);
+              }
+            }

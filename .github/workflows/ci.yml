@@ -1,0 +1,241 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  quality-format:
+    name: Quality - workspace fmt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  quality-clippy:
+    name: Quality - workspace clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+  quality-test:
+    name: Quality - workspace tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev
+      - run: cargo test --locked --workspace
+
+  quality-release-build:
+    name: Quality - workspace release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev
+      - run: cargo build --release --locked --workspace
+
+  shared-core:
+    name: Shared core (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            os: ubuntu-latest
+          - platform: Windows
+            os: windows-latest
+          - platform: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - run: cargo clippy --locked -p ox-core -p ox-fs -p ox-command -p ox-config -p xtask --all-targets -- -D warnings
+      - run: cargo test --locked -p ox-core -p ox-fs -p ox-command -p ox-config -p xtask
+
+  gui:
+    name: GUI (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            os: ubuntu-latest
+          - platform: Windows
+            os: windows-latest
+          - platform: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev
+      - run: cargo build --locked -p oxeditor
+      - name: Linux GUI first-frame smoke test under Xvfb
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          ready_file="$RUNNER_TEMP/oxeditor-ready"
+          rm -f "$ready_file"
+          xvfb-run -a sh -c 'echo $$ > "$1"; exec env OXEDITOR_SMOKE_READY_FILE="$2" ./target/debug/oxeditor' sh "$RUNNER_TEMP/oxeditor-pid" "$ready_file" &
+          launcher_pid=$!
+          for attempt in $(seq 1 50); do
+            test -f "$ready_file" && break
+            kill -0 "$launcher_pid" 2>/dev/null || break
+            sleep 0.2
+          done
+          test -f "$ready_file"
+          kill -0 "$launcher_pid"
+          app_pid=$(cat "$RUNNER_TEMP/oxeditor-pid")
+          kill "$app_pid" 2>/dev/null || true
+          kill "$launcher_pid" 2>/dev/null || true
+          wait "$launcher_pid" 2>/dev/null || true
+      - name: Record non-Linux GUI acceptance limit
+        if: runner.os != 'Linux'
+        run: echo "Windows/macOS GUI compilation only; interactive accessibility/install/update acceptance not run."
+
+  docs-validation:
+    name: Docs, compatibility matrix, and local links
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - run: cargo run --locked -p xtask -- validate docs --root .
+
+  cargo-deny:
+    name: Dependency policy (cargo-deny)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: taiki-e/install-action@a6e797e4c69e0e5909726ff239b754f9d9cb4380 # v2.62.3
+        with:
+          tool: cargo-deny
+      - run: cargo deny --locked check all
+
+  large-file:
+    name: 1 GB headless core gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - run: cargo build --release --locked -p xtask
+      - name: Generate deterministic 1 GB fixture
+        run: ./target/release/xtask fixture fixtures/generated/1gb.txt --bytes 1000000000
+      - name: Verify identity and enforce headless core budgets
+        run: >-
+          ./target/release/xtask benchmark fixtures/generated/1gb.txt
+          --expected-sha256 d82b85349f1d382f54108bb60142f5bff225b1fab2db503dd395f74536af5efc
+
+  # Stable required-check name. GUI platform jobs are deliberately excluded:
+  # a single OS GUI failure must not turn a partial platform result into a
+  # workspace/core failure. Shared-core failures do block integration.
+  quality-gate:
+    name: quality-gate
+    if: always()
+    needs:
+      - quality-format
+      - quality-clippy
+      - quality-test
+      - quality-release-build
+      - shared-core
+      - docs-validation
+      - cargo-deny
+      - large-file
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every aggregate input to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, sys
+          results = json.loads(os.environ["NEEDS_JSON"])
+          failed = [name for name, job in results.items() if job["result"] != "success"]
+          for name in sorted(results):
+              print(f"{name}: {results[name]['result']}")
+          if failed:
+              print("quality-gate blocked by: " + ", ".join(sorted(failed)))
+              sys.exit(1)
+          print("quality-gate: passed")
+          PY

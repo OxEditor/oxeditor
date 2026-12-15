@@ -1,0 +1,12 @@
+# Required reviewer for every path.
+#
+# The intended team is @OxEditor/maintainers, but an org-team API lookup returned
+# 404 during setup, so its existence and reviewer access are unverified. Use the
+# provided repository account @janssenkm as the required primary fallback.
+# Once the team is verified and has write access, replace this rule with:
+# * @OxEditor/maintainers @janssenkm
+#
+# CODEOWNERS is not itself branch protection. Require code-owner review in the
+# hosted branch rules after explicit authorization; do not treat this file as
+# proof that reviews are enforced.
+* @janssenkm

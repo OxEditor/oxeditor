@@ -1,0 +1,476 @@
+[
+  {
+    "key": "REVIEW-1",
+    "title": "Prevent same-length external edits with restored mtime from bypassing conflict detection",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:22",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nFileIdentity contains only OS file identity, length, and mtime. A same-length in-place rewrite that restores mtime is accepted as unchanged and can be silently overwritten.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:22`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Add a content digest or reliable filesystem change token to origin conflict detection.\n- [ ] Add a regression that rewrites equal-length content, restores mtime, and proves save is rejected without changing external bytes.\n- [ ] Document fingerprint cost and fallback behavior on each supported filesystem.\n\n## Test Evidence\n\nDynamic cross-check reproduced a successful stale overwrite after restoring mtime.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-2",
+    "title": "Eliminate metadata-check to read TOCTOU in FileSource",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:187",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nFileSource checks metadata and then performs seek/read under only a process-local mutex. External writers can modify the inode between those operations.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:187`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Provide consistent reads through an immutable snapshot or platform sharing/locking strategy.\n- [ ] Add a concurrent-writer regression proving no mixed or externally modified bytes enter a document or Save As.\n- [ ] Document any residual race and the platform guarantees.\n\n## Test Evidence\n\nConcurrent writer probe produced a successful Save As containing externally written bytes.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-3",
+    "title": "Close final preflight-to-replacement race",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:445",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nAn external process can modify the target after the second preflight and before persist, and the rename still replaces that change.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:445`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Use platform-supported locking, compare-and-swap, or a documented recovery design.\n- [ ] Add a race regression for modification during the final preflight/persist window.\n- [ ] State residual guarantees honestly in API docs.\n\n## Test Evidence\n\nThe API documentation acknowledges the remaining race.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-4",
+    "title": "Reject non-regular input paths before blocking open",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:155",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nOpening a FIFO can block forever before a Document exists.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:155`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Reject FIFOs, sockets, devices, and directories before or immediately after open without blocking.\n- [ ] Add Unix tests for FIFO and other non-regular paths.\n- [ ] Ensure error messages are actionable and no thread remains blocked.\n\n## Test Evidence\n\nA FIFO probe timed out with exit code 124.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-5",
+    "title": "Compare structured OS file identity instead of path strings",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:366",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nCanonical path-string comparison is bypassed by hard links, case aliases, and other filesystem aliases.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:366`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Store and compare structured OS identity: Unix device/inode and Windows volume serial/file index.\n- [ ] Add hard-link and case-variant regression tests where supported.\n- [ ] Query filesystem case-sensitivity capabilities when needed; never hardcode OS assumptions or case-fold paths.\n\n## Test Evidence\n\nHard-link probe saved stale content through an alias without conflict rejection.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-6",
+    "title": "Refresh document origin after low-level save APIs",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:393",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nsave_document_if_unchanged and save_document_with_preflight replace files but leave origin metadata stale, causing the next normal save to conflict with the document's own write.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:393`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Make both APIs refresh origin and saved state, or return committed identity for explicit caller refresh.\n- [ ] Add repeated-save regressions for both APIs.\n- [ ] Keep rustdoc semantically accurate.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-7",
+    "title": "Return typed committed-but-not-durable save outcome",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:383",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nParent-directory sync failure after replacement returns an ordinary error, so callers cannot distinguish not-saved from saved-but-durability-uncertain.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:383`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Introduce a typed post-replace outcome/error with committed state.\n- [ ] Add a post-replace sync-failure regression.\n- [ ] Ensure retry/recovery logic does not misreport the file state.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-8",
+    "title": "Apply permissions before the final file sync",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:441",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nTemporary file sync_all occurs before set_permissions, leaving final permission metadata outside the durability barrier.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:441`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Set final permissions before sync_all and sync final metadata.\n- [ ] Add permission-preservation and failure-order tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-9",
+    "title": "Preserve persist error kind and source chain",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P2",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:456",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nPersistError is flattened to io::ErrorKind::Other with no source.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:456`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Preserve underlying io::ErrorKind and source.\n- [ ] Add forced persist-failure assertions for kind/source and temp cleanup.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-10",
+    "title": "Correct cross-chunk invalid UTF-8 byte offsets",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P2",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:133",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nValidation offset calculation omits carried pending bytes.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:133`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Compute absolute offset as offset - pending_len + valid_up_to.\n- [ ] Add leading/continuation invalid-sequence tests across the 64 KiB boundary.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-11",
+    "title": "Bound undo metadata, redo storage, and no-op transactions",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/undo.rs:32",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nUndo budget counts only text payloads; entry metadata, redo storage, and zero-byte no-ops are excluded.\n\n## Context\n\n- Source: `crates/ox-core/src/undo.rs:32`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Reject no-op edits.\n- [ ] Charge fixed per-entry overhead and enforce independent entry/piece/source caps.\n- [ ] Account for undo and redo together and define limit-reduction behavior.\n- [ ] Add zero-limit, redo-limit, and metadata-budget regressions.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-12",
+    "title": "Replace quadratic undo trimming with a deque",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/undo.rs:102",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nVec::remove(0) shifts all remaining undo entries on every trim.\n\n## Context\n\n- Source: `crates/ox-core/src/undo.rs:102`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Use VecDeque::pop_front or a ring buffer.\n- [ ] Add a scaling regression for repeated limit trimming.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-13",
+    "title": "Remove quadratic piece-table edit and read paths",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/document.rs:487",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nEvery edit rebuilds all pieces/sources; zero-length EOF reads scan every piece. Release probes show quadratic growth.\n\n## Context\n\n- Source: `crates/ox-core/src/document.rs:487`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Batch adjacent edits into bounded chunks and avoid whole-table reconstruction per edit.\n- [ ] Add indexed offset lookup or an equivalent structure.\n- [ ] Add scaling tests for sequential typing and EOF reads.\n\n## Test Evidence\n\n5k/10k/20k edits took about 1.02/3.97/16.72 seconds.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-14",
+    "title": "Use checked arithmetic for document offsets and lengths",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/document.rs:363",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nSynthetic u64::MAX sources can overflow inverse ranges and document length, wrapping release builds to corrupt state.\n\n## Context\n\n- Source: `crates/ox-core/src/document.rs:363`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Use checked_add for inverse ranges and resulting length.\n- [ ] Return a dedicated size-overflow error before mutation.\n- [ ] Add debug/release boundary tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-15",
+    "title": "Guarantee valid UTF-8 in generated fixtures for every byte count",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P0",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "xtask/src/main.rs:121",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nThe fixture generator can end with incomplete UTF-8; --bytes 26214401 was reproduced as invalid.\n\n## Context\n\n- Source: `xtask/src/main.rs:121`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Track UTF-8 state across chunks or use a stateful writer.\n- [ ] Property-test many target sizes around chunk and code-point boundaries.\n- [ ] Ensure generated byte count remains exact.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-16",
+    "title": "Reject stale line indexes inside line_col",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/line_index.rs:107",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nline_col does not enforce index freshness and can combine stale checkpoint metadata with current bytes.\n\n## Context\n\n- Source: `crates/ox-core/src/line_index.rs:107`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Enforce revision/length freshness inside line_col or make it type-impossible to use a stale index.\n- [ ] Add same-length newline-moving edit regression.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-17",
+    "title": "Propagate newline detection read failures",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P1",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/document.rs:314",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\ndetect_newline_style converts any read failure into NewlineStyle::Lf.\n\n## Context\n\n- Source: `crates/ox-core/src/document.rs:314`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Return Result<NewlineStyle, DocumentError>.\n- [ ] Add failing-source regression proving no fabricated style.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-18",
+    "title": "Add cooperative cancellation to open, index, stream, and save",
+    "labels": [
+      "type: feature",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:361",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nLong operations have no cancellation token or progress hook; cancellation cannot prevent persist.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:361`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Check cancellation per bounded chunk and immediately before persist.\n- [ ] Define cancel-before-commit semantics and temp cleanup.\n- [ ] Add slow reader/writer cancellation tests for open/index/save.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-19",
+    "title": "Bound public document materialization APIs",
+    "labels": [
+      "type: bug",
+      "area: core",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/document.rs:252",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nread_range and slice allocate exactly the requested size with no maximum, allowing whole-document OOM.\n\n## Context\n\n- Source: `crates/ox-core/src/document.rs:252`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Add a maximum materialization window and streaming/chunked alternatives.\n- [ ] Use fallible reservation where appropriate.\n- [ ] Add oversize-request rejection tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-20",
+    "title": "Make keybinding grammar unambiguous",
+    "labels": [
+      "type: bug",
+      "area: ui",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M2 — Professional Workflows",
+    "source": "crates/ox-command/src/lib.rs:141",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nCtrl+A+B silently becomes Ctrl+B, while Ctrl++ cannot be represented.\n\n## Context\n\n- Source: `crates/ox-command/src/lib.rs:141`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Reject multiple non-modifier key tokens.\n- [ ] Support an escaped or terminal literal plus.\n- [ ] Add parser table tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-21",
+    "title": "Define deterministic keymap precedence and chord conflict handling",
+    "labels": [
+      "type: bug",
+      "area: ui",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M2 — Professional Workflows",
+    "source": "crates/ox-command/src/lib.rs:206",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nExact matches shadow longer chords and duplicate bindings are won by insertion order; user layers cannot override defaults.\n\n## Context\n\n- Source: `crates/ox-command/src/lib.rs:206`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Define explicit priorities or last-binding-wins semantics.\n- [ ] Represent exact-plus-prefix or reject conflicts during validation.\n- [ ] Add insertion-order and layered-default regression tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-22",
+    "title": "Align CI with the documented full quality and governance gate",
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": ".github/workflows/ci.yml:34",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nCI excludes the app from headless checks and lacks full-workspace release build, cargo deny, and docs/matrix validation.\n\n## Context\n\n- Source: `.github/workflows/ci.yml:34`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Add stable quality-gate aggregate covering fmt, full-workspace Clippy/tests/release build, cargo deny, docs links, and matrix integrity.\n- [ ] Keep platform GUI failures isolated.\n- [ ] Configure the aggregate as a required check.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-23",
+    "title": "Make GUI smoke test prove readiness instead of timeout",
+    "labels": [
+      "type: bug",
+      "area: automation",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": ".github/workflows/ci.yml:64",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nTimeout exit 124 is accepted while timing out cargo run, so compile/wrapper hangs can false-green.\n\n## Context\n\n- Source: `.github/workflows/ci.yml:64`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Build first, then launch the binary directly under Xvfb.\n- [ ] Assert a window/first-frame readiness signal before liveness timing.\n- [ ] Fail on early exit and record platform skips explicitly.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-24",
+    "title": "Resolve UI-PLATFORM capability ID collision",
+    "labels": [
+      "type: docs",
+      "area: ui",
+      "priority: P1",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "docs/compatibility/matrix.csv:43",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nUI-PLATFORM-1..4 identify platform profiles in the matrix but different acceptance criteria in ISSUE-4.\n\n## Context\n\n- Source: `docs/compatibility/matrix.csv:43`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Assign distinct non-zero-padded ID families for profiles and conformance criteria.\n- [ ] Update matrix, issue, tests, and docs.\n- [ ] Record the migration.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-25",
+    "title": "Define Save As overwrite and conflict policy",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:455",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nSave As replaces any existing regular destination without a documented policy or dedicated tests.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:455`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Define confirm, backup, or explicit overwrite semantics.\n- [ ] Add existing-destination and mid-save conflict tests.\n- [ ] Ensure failure preserves destination and success updates origin.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-26",
+    "title": "Cover every atomic-save failure stage",
+    "labels": [
+      "type: bug",
+      "area: large-file",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:811",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nFailure tests primarily inject source-read errors; write, sync, permission, persist, and cancellation stages are not covered.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:811`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Add injectable I/O and cancellation seams.\n- [ ] For each pre-replace failure assert original bytes, revision/history/origin, and directory contents.\n- [ ] For post-replace sync failure assert typed outcome, refreshed origin, and successful retry.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-27",
+    "title": "Add Windows save-semantics and edited 1 GB benchmark coverage",
+    "labels": [
+      "type: bug",
+      "area: platform",
+      "priority: P1",
+      "status: ready",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-fs/src/lib.rs:716",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nWindows delete-sharing, read-only, reparse-point, and replacement behavior lack tests; the 1 GB benchmark saves unchanged content only to a new target.\n\n## Context\n\n- Source: `crates/ox-fs/src/lib.rs:716`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Add Windows-specific save tests with explicit privilege-dependent skips.\n- [ ] Benchmark edited multi-piece 1 GB content and existing-target replacement.\n- [ ] Record source/destination filesystems and platform conditions.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-28",
+    "title": "Handle non-UTF-8 Unix paths in xtask",
+    "labels": [
+      "type: bug",
+      "area: automation",
+      "priority: P2",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "xtask/src/main.rs:29",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nenv::args panics on non-UTF-8 Unix arguments.\n\n## Context\n\n- Source: `xtask/src/main.rs:29`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Use env::args_os and preserve OsString paths.\n- [ ] Convert only option tokens with explicit errors.\n- [ ] Add a non-UTF-8 path regression on Unix.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-29",
+    "title": "Update ADR 1 implementation status",
+    "labels": [
+      "type: docs",
+      "area: core",
+      "priority: P2",
+      "status: ready",
+      "automation: candidate"
+    ],
+    "milestone": "M0 — Foundation & Governance",
+    "source": "docs/architecture/adr/adr-1.md:3",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nADR 1 says implementation pending although the initial document core exists and is tested.\n\n## Context\n\n- Source: `docs/architecture/adr/adr-1.md:3`\n- Verification status: `confirmed`\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Distinguish accepted architecture, initial implementation present, and M1 verification pending.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-30",
+    "title": "Add incremental or cancellable line-index maintenance",
+    "labels": [
+      "type: feature",
+      "area: core",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "milestone": "M1 — Large-File Core",
+    "source": "crates/ox-core/src/line_index.rs:33",
+    "verdict": "PLAUSIBLE",
+    "body": "## Summary\n\nThe index only supports full construction. Future editing integration would rescan the whole file after each edit unless incremental maintenance is added.\n\n## Context\n\n- Source: `crates/ox-core/src/line_index.rs:33`\n- Verification status: `plausible`\n- Note: Current edits do not automatically rebuild the index; this is an integration risk, not a current shell failure.\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Update checkpoints incrementally or maintain line metadata in the piece/index structure.\n- [ ] Debounce rebuilds and cancel superseded generations.\n- [ ] Benchmark editing bursts on the 1 GB fixture.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  },
+  {
+    "key": "REVIEW-31",
+    "title": "Add asynchronous command dispatch and panic containment",
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "milestone": "M2 — Professional Workflows",
+    "source": "crates/ox-command/src/lib.rs:82",
+    "verdict": "CONFIRMED",
+    "body": "## Summary\n\nCommand handlers run synchronously and without a panic boundary. Future file-open/save handlers could block or unwind through GPUI.\n\n## Context\n\n- Source: `crates/ox-command/src/lib.rs:82`\n- Verification status: `confirmed`\n- Note: The current GPUI shell does not yet call CommandRegistry.\n\n## Scope\n\n### In scope\n\n- Implement the acceptance criteria below.\n\n### Out of scope\n\n- Unrelated refactors and behavior changes.\n\n## Acceptance Criteria\n\n- [ ] Separate foreground dispatch from blocking work.\n- [ ] Contain built-in command panics and convert them to user-visible errors.\n- [ ] Add async cancellation and panic tests.\n\n## Test Evidence\n\nNot run.\n\n## Risks / Rollback\n\nNone recorded; review data-safety, security, compatibility, and recovery impact before implementation.\n\n## References\n\n- Related issue/capability: None recorded.\n"
+  }
+]

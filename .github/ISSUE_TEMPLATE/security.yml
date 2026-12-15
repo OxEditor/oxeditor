@@ -1,0 +1,139 @@
+name: Security planning
+description: Plan non-sensitive security, privacy, or trust-boundary hardening.
+title: '[Security planning]: '
+labels:
+- 'type: security'
+- 'automation: human-review'
+body:
+- type: markdown
+  attributes:
+    value: '**Do not report exploitable vulnerabilities, credentials, private user data, or unpatched attack details in this
+      public form.**
+
+      Report vulnerabilities privately at https://github.com/OxEditor/oxeditor/security/advisories/new.
+
+      Use this form only for sanitized planning, hardening, or publicly disclosed work. A private advisory remains the authoritative
+      record for an unpublished vulnerability.
+
+      '
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: security'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    description: A data-integrity or security threat is P0; document severity reasoning without exploit details.
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose the single milestone that owns this hardening outcome.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: input
+  id: advisory
+  attributes:
+    label: References
+    description: Optional advisory number or URL only; do not paste private contents or access tokens.
+- type: textarea
+  id: summary
+  attributes:
+    label: Summary
+    description: Describe the trust boundary, privacy property, or hardening goal without sensitive attack details.
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Scope
+    description: Identify affected components at a high level and explicitly exclude sensitive details.
+  validations:
+    required: true
+- type: textarea
+  id: threat-model
+  attributes:
+    label: Threat model and invariants
+    description: State the assets, actors, assumptions, and security properties that must hold.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Define sanitized deterministic tests, expected containment/failure behavior, and required human review.
+  validations:
+    required: true
+- type: textarea
+  id: evidence
+  attributes:
+    label: Test Evidence
+    description: Describe what can be published safely and what must remain in the private advisory.
+  validations:
+    required: true
+- type: textarea
+  id: recovery
+  attributes:
+    label: Risks / Rollback
+    description: Note coordinated disclosure needs, data preservation, recovery constraints, and responsible reviewers without
+      private contact data.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I am not disclosing an exploitable vulnerability, secret, or private user data here.
+      required: true
+    - label: I understand this work requires private coordination and human approval.
+      required: true
+    - label: I searched existing public issues for duplicate planning work.
+      required: true
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true

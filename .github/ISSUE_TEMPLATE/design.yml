@@ -1,0 +1,110 @@
+name: Design proposal
+description: Propose architecture, API, UX, or interface design with explicit trade-offs.
+title: '[Design]: '
+labels:
+- 'type: design'
+body:
+- type: markdown
+  attributes:
+    value: 'Design issues produce a reviewable decision and acceptance criteria. They do not authorize implementation by themselves.
+
+      '
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: context
+  attributes:
+    label: Context
+    description: Explain the constraint, user need, or technical risk driving the design.
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed design
+    description: Include interfaces, data flow, diagrams, or UX behavior as plain text or linked original artifacts.
+  validations:
+    required: true
+- type: textarea
+  id: alternatives
+  attributes:
+    label: Alternatives and trade-offs
+    description: Record rejected options and why the proposal is preferred.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Define review decision, ADR, tests, platform impact, and follow-up issues.
+  validations:
+    required: true
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Cover data safety, public APIs, platform deviations, and migration impact.
+- type: textarea
+  id: canonical-summary
+  attributes:
+    label: Summary
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-scope
+  attributes:
+    label: Scope
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-test-evidence
+  attributes:
+    label: Test Evidence
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+- type: textarea
+  id: canonical-references
+  attributes:
+    label: References
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

@@ -1,0 +1,71 @@
+name: Triage
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, reopened, milestone_added, milestone_deleted]
+  pull_request_target:
+    types: [opened, edited, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-metadata:
+    name: Validate labels, milestone, and status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Report metadata validation without executing PR code
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const types = new Set(['type: epic', 'type: feature', 'type: spike', 'type: design', 'type: bug', 'type: research', 'type: docs', 'type: chore', 'type: security']);
+            const areas = new Set(['area: core', 'area: large-file', 'area: ui', 'area: csv', 'area: search', 'area: encoding', 'area: plugins', 'area: a11y', 'area: platform', 'area: store', 'area: automation']);
+            const states = ['backlog', 'ready', 'in-progress', 'review', 'verified', 'done', 'blocked'];
+            const milestones = new Set(['M0 — Foundation & Governance', 'M1 — Large-File Core', 'M2 — Professional Workflows', 'M3 — Plugin Ecosystem & Hardening', 'M4 — Cross-Platform Distribution', 'M5 — Compatibility Certification & 1.0']);
+            const item = context.payload.pull_request || context.payload.issue;
+            if (!item) return;
+            const labels = (item.labels || []).map(label => typeof label === 'string' ? label : label.name);
+            const errors = [];
+            const typeLabels = labels.filter(label => types.has(label));
+            if (typeLabels.length !== 1) errors.push(`expected exactly one type label (${[...types].join(', ')}); found ${typeLabels.length}`);
+            if (!labels.some(label => areas.has(label))) errors.push(`expected at least one area label (${[...areas].join(', ')})`);
+            const stateLabels = labels.filter(label => label.startsWith('status: '));
+            if (stateLabels.length !== 1 || !states.some(state => stateLabels[0] === `status: ${state}`)) {
+              errors.push(`expected exactly one valid status label: ${states.map(state => `status: ${state}`).join(', ')}`);
+            }
+            const priorities = labels.filter(label => /^priority: P[0-3]$/.test(label));
+            if (priorities.length !== 1) errors.push('expected exactly one priority label: priority: P0 through priority: P3');
+            const milestone = item.milestone && item.milestone.title;
+            if (!milestone || !milestones.has(milestone)) errors.push(`expected one milestone from ${[...milestones].join(', ')}`);
+            const body = item.body || '';
+            if (!body.trim()) errors.push('description/acceptance evidence is empty');
+            const requiredSections = ['Summary', 'Context', 'Scope', 'Acceptance Criteria', 'Test Evidence', 'Risks / Rollback', 'References'];
+            const headings = body.split(/\r?\n/).map(line => line.match(/^#{2,3}\s+(.+?)\s*$/)?.[1]).filter(Boolean);
+            for (const section of requiredSections) {
+              if (!headings.includes(section)) errors.push(`missing required issue section: ${section}`);
+            }
+            const marker = '<!-- oxeditor-triage-validation -->';
+            const status = errors.length ? 'invalid' : 'valid';
+            const report = [
+              marker,
+              `### Triage metadata: ${status}`,
+              '',
+              errors.length
+                ? errors.map(error => `- ${error}`).join('\n')
+                : '- Labels, milestone, and workflow status match the repository taxonomy.',
+              '',
+              'This is metadata validation only. It does not approve work, verify acceptance, or authorize a merge.'
+            ].join('\n');
+            const issue_number = item.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number, per_page: 100 });
+            const existing = comments.find(comment => comment.user.type === 'Bot' && comment.body && comment.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body: report });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body: report });
+            }
+            core.summary.addRaw(`Triage metadata: ${status}\n${errors.map(error => `- ${error}`).join('\n')}`).write();

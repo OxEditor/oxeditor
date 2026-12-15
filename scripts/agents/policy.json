@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "runner": "claude",
+  "model": {
+    "author": "claude-opus-5-5",
+    "reviewer": "claude-opus-5-5"
+  },
+  "effort": "high",
+  "timeouts_seconds": {
+    "runner": 900,
+    "github": 60,
+    "broker": 900
+  },
+  "limits": {
+    "issue_bytes": 262144,
+    "diff_bytes": 2097152,
+    "review_bytes": 65536,
+    "transcript_bytes": 2097152
+  },
+  "protected_paths": [
+    ".github/workflows/",
+    ".github/scripts/",
+    ".github/CODEOWNERS",
+    "CODEOWNERS",
+    "scripts/agents/policy.json",
+    "docs/governance/"
+  ],
+  "environments": {
+    "author": {
+      "credential_source": "AGENT_AUTHOR_MODEL_KEY",
+      "allow": [
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "TERM",
+        "PWD",
+        "ANTHROPIC_API_KEY",
+        "AGENT_ROLE",
+        "AGENT_RUN_ID",
+        "AGENT_GH_SOCKET",
+        "AGENT_WORKTREE_PERMISSION"
+      ]
+    },
+    "reviewer": {
+      "credential_source": "AGENT_REVIEWER_MODEL_KEY",
+      "allow": [
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "TERM",
+        "PWD",
+        "ANTHROPIC_API_KEY",
+        "AGENT_ROLE",
+        "AGENT_RUN_ID",
+        "AGENT_GH_SOCKET"
+      ]
+    }
+  }
+}

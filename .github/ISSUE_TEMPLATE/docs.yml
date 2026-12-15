@@ -1,0 +1,130 @@
+name: Documentation
+description: Plan original documentation, help, or governance updates.
+title: '[Docs]: '
+labels:
+- 'type: docs'
+body:
+- type: markdown
+  attributes:
+    value: 'Use original prose and cite official sources where compatibility is discussed.
+
+      Documentation changes must not claim unrun tests, unverified platform support, or copied vendor content.
+
+      '
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: docs'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose the single milestone whose gate needs this documentation.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: audience
+  attributes:
+    label: Summary
+    description: Who needs this documentation, and what task or question is currently blocked?
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Scope
+    description: List existing files/routes to change, or proposed new routes, and state non-goals.
+  validations:
+    required: true
+- type: textarea
+  id: content
+  attributes:
+    label: Content plan
+    description: Summarize the original explanation, examples, and source references to add.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Define link, route, factual-claim, terminology, and rendering checks. Include test IDs when behavior is documented.
+  validations:
+    required: true
+- type: textarea
+  id: compatibility
+  attributes:
+    label: References
+    description: Link capability IDs and official URLs with retrieval dates and edition/version uncertainty, or None.
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Note security disclosure, privacy, clean-room, API, or release-documentation concerns.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues and documentation.
+      required: true
+    - label: I will validate links and factual claims rather than copying vendor prose.
+      required: true
+    - label: I removed secrets, private information, and proprietary material.
+      required: true
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-test-evidence
+  attributes:
+    label: Test Evidence
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/OxEditor/oxeditor/security/advisories/new
+    about: Do not disclose exploitable vulnerabilities in public issues; use a private security advisory.
+  - name: Governance and issue policy
+    url: https://github.com/OxEditor/oxeditor/blob/main/docs/governance/github-native.md
+    about: Read the authoritative issue, label, milestone, Project, and archive rules.
+  - name: Canonical issue template
+    url: https://github.com/OxEditor/oxeditor/blob/main/docs/governance/issue-template.md
+    about: Use the required Summary, Context, Scope, Acceptance Criteria, Test Evidence, Risks / Rollback, and References sections.

@@ -1,0 +1,105 @@
+name: Technical spike
+description: Investigate a technical unknown with a time-boxed, evidence-producing scope.
+title: '[Spike]: '
+labels:
+- 'type: spike'
+body:
+- type: markdown
+  attributes:
+    value: 'Spikes answer a technical question. They do not authorize production changes by themselves.
+
+      '
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: question
+  attributes:
+    label: Summary
+    description: State the unknown and why it blocks a decision.
+  validations:
+    required: true
+- type: textarea
+  id: timebox
+  attributes:
+    label: Time box and owner
+    description: Specify the maximum effort and the person or team responsible.
+  validations:
+    required: true
+- type: textarea
+  id: method
+  attributes:
+    label: Test Evidence
+    description: Describe prototypes, benchmarks, platform probes, or source research and expected artifacts.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Define the decision, report, measurements, or follow-up issues required to close the spike.
+  validations:
+    required: true
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Record security, data-safety, platform, and scope constraints.
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-scope
+  attributes:
+    label: Scope
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true
+- type: textarea
+  id: canonical-references
+  attributes:
+    label: References
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.

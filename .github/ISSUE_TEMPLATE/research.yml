@@ -1,0 +1,134 @@
+name: Research
+description: Plan a sourced investigation or compatibility verification.
+title: '[Research]: '
+labels:
+- 'type: research'
+body:
+- type: markdown
+  attributes:
+    value: 'Research produces cited evidence and a recommendation, not an implementation claim.
+
+      Keep vendor material clean-room: cite official URLs and paraphrase; do not upload proprietary assets or prose.
+
+      '
+- type: dropdown
+  id: type
+  attributes:
+    label: Type
+    options:
+    - 'type: research'
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: Primary area
+    options:
+    - 'area: core'
+    - 'area: large-file'
+    - 'area: ui'
+    - 'area: csv'
+    - 'area: search'
+    - 'area: encoding'
+    - 'area: plugins'
+    - 'area: a11y'
+    - 'area: platform'
+    - 'area: store'
+    - 'area: automation'
+  validations:
+    required: true
+- type: textarea
+  id: additional-areas
+  attributes:
+    label: Additional areas
+    description: List any additional area labels, or None.
+- type: dropdown
+  id: priority
+  attributes:
+    label: Priority
+    description: Use P0 only for a milestone-blocking or data/security-critical question.
+    options:
+    - 'priority: P0'
+    - 'priority: P1'
+    - 'priority: P2'
+    - 'priority: P3'
+  validations:
+    required: true
+- type: dropdown
+  id: milestone
+  attributes:
+    label: Primary milestone
+    description: Choose the single milestone that consumes this research.
+    options:
+    - M0 — Foundation & Governance
+    - M1 — Large-File Core
+    - M2 — Professional Workflows
+    - M3 — Plugin Ecosystem & Hardening
+    - M4 — Cross-Platform Distribution
+    - M5 — Compatibility Certification & 1.0
+  validations:
+    required: true
+- type: textarea
+  id: question
+  attributes:
+    label: Summary
+    description: State the decision or uncertainty this investigation must resolve.
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Scope
+    description: What will be investigated, and what is explicitly excluded?
+  validations:
+    required: true
+- type: textarea
+  id: sources
+  attributes:
+    label: References
+    description: Provide URLs, retrieval dates, editions/versions, and uncertainty. The approved documentation baseline is
+      2026-12-15.
+  validations:
+    required: true
+- type: textarea
+  id: method
+  attributes:
+    label: Test Evidence
+    description: Describe reproducible steps, fixtures, platforms, and how claims will be verified.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance Criteria
+    description: Define the required findings, evidence, recommendation, and explicit unresolved limitations.
+  validations:
+    required: true
+- type: textarea
+  id: compatibility
+  attributes:
+    label: Capability IDs and proposed matrix impact
+    description: Link existing IDs or propose stable new IDs; do not silently redefine an ID.
+- type: textarea
+  id: risks
+  attributes:
+    label: Risks / Rollback
+    description: Note licensing, privacy, security, supply-chain, or platform constraints and required human review.
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before submitting
+    options:
+    - label: I searched existing issues and research records.
+      required: true
+    - label: I will distinguish sourced facts, observations, and unverified claims.
+      required: true
+    - label: I removed secrets, private information, and proprietary material.
+      required: true
+- type: textarea
+  id: canonical-context
+  attributes:
+    label: Context
+    description: Follow docs/governance/issue-template.md. Use None or Not run when applicable.
+  validations:
+    required: true

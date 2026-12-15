@@ -1,0 +1,332 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing semantic version tag to package (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  preflight:
+    name: Release authorization and tag validation
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+          persist-credentials: false
+      - name: Validate exact release tag and workspace version
+        id: tag
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          python3 -I - <<'PY'
+          import os, pathlib, re, subprocess, sys, tomllib
+          tag = os.environ["REQUESTED_TAG"]
+          match = re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?", tag)
+          if not match:
+              sys.exit("release tag must be an exact vMAJOR.MINOR.PATCH[-prerelease] tag")
+          manifest = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))
+          version = manifest["workspace"]["package"]["version"]
+          if tag != "v" + version:
+              sys.exit(f"tag {tag} does not match workspace version {version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+              output.write(f"tag={tag}\nversion={version}\ncommit={commit}\n")
+          print(f"validated tag={tag} version={version} commit={commit}")
+          PY
+
+  release-quality:
+    name: Release workspace quality gate
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.preflight.outputs.tag }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --release --locked --workspace
+      - run: cargo run --locked -p xtask -- validate docs --root .
+      - uses: taiki-e/install-action@a6e797e4c69e0e5909726ff239b754f9d9cb4380 # v2.62.3
+        with:
+          tool: cargo-deny
+      - run: cargo deny --locked check all
+
+  package:
+    name: Validate and package (${{ matrix.platform }})
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-latest
+          - platform: windows
+            os: windows-latest
+          - platform: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.preflight.outputs.tag }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: ". -> target"
+      - name: Install Linux GUI and packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev libx11-xcb-dev libfontconfig1-dev libfreetype6-dev xvfb zip
+      - name: Validate shared core on this platform
+        id: core
+        run: cargo test --locked -p ox-core -p ox-fs -p ox-command -p ox-config -p xtask
+      - name: Build GUI on this platform
+        id: gui
+        run: cargo build --locked -p oxeditor
+      - name: Linux GUI smoke test under Xvfb
+        if: runner.os == 'Linux'
+        id: gui-smoke
+        run: |
+          set +e
+          timeout 15s xvfb-run -a cargo run --locked -p oxeditor
+          code=$?
+          set -e
+          test "$code" -eq 124
+      - name: Build release GUI binary on this platform
+        id: build
+        run: cargo build --release --locked -p oxeditor
+      - name: Package Linux archive
+        if: runner.os == 'Linux'
+        id: package
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          mkdir -p dist/oxeditor
+          install -m 0755 target/release/oxeditor dist/oxeditor/oxeditor
+          sha256sum target/release/oxeditor > dist/oxeditor/SHA256SUMS
+          (cd dist && zip -r "oxeditor-${RELEASE_TAG}-linux-x86_64.zip" oxeditor)
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        id: package
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          New-Item -ItemType Directory -Force dist/oxeditor | Out-Null
+          Copy-Item target/release/oxeditor.exe dist/oxeditor/oxeditor.exe
+          Push-Location dist/oxeditor
+          Get-FileHash oxeditor.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  oxeditor.exe" } | Set-Content -Encoding ascii SHA256SUMS
+          Pop-Location
+          Compress-Archive -Path dist/oxeditor -DestinationPath "dist/oxeditor-$env:RELEASE_TAG-windows-x86_64.zip"
+      - name: Package macOS archive
+        if: runner.os == 'macOS'
+        id: package
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          mkdir -p dist/oxeditor
+          install -m 0755 target/release/oxeditor dist/oxeditor/oxeditor
+          shasum -a 256 target/release/oxeditor | sed 's#target/release/##' > dist/oxeditor/SHA256SUMS
+          target=$(rustc -vV | sed -n 's/^host: //p')
+          (cd dist && zip -r "oxeditor-${RELEASE_TAG}-macos-${target}.zip" oxeditor)
+      - name: Upload package only after this platform passes
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-${{ matrix.platform }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Write truthful platform report even on failure
+        if: always()
+        id: report
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          SHA: ${{ needs.preflight.outputs.commit }}
+          CORE_RESULT: ${{ steps.core.outcome }}
+          GUI_RESULT: ${{ steps.gui.outcome }}
+          SMOKE_RESULT: ${{ steps.gui-smoke.outcome }}
+          BUILD_RESULT: ${{ steps.build.outcome }}
+          PACKAGE_RESULT: ${{ steps.package.outcome }}
+          TARGET: "$(rustc -vV | sed -n 's/^host: //p')"
+        run: |
+          mkdir -p reports
+          python3 -I - <<'PY'
+          import json, os, pathlib
+          results = {name: os.environ[name + "_RESULT"] for name in ("core", "gui", "smoke", "build", "package")}
+          required = ("core", "gui", "build", "package")
+          if os.environ["PLATFORM"] == "linux":
+              required += ("smoke",)
+          failed = [name for name in required if results[name] != "success"]
+          status = "failed" if failed else "passed"
+          report = {
+              "platform": os.environ["PLATFORM"],
+              "target": os.environ["TARGET"],
+              "status": status,
+              "commit": os.environ["SHA"],
+              "tag": os.environ["TAG"],
+              "checks": results,
+              "failed_checks": failed,
+              "package_kind": "raw_executable_zip",
+              "signed": False,
+              "notarized": False,
+              "installer_tested": False,
+              "accessibility_accepted": False,
+              "platform_support_claimed": False,
+              "notes": "Compilation/tests/package only; not MSIX, Store, notarization, sandbox, install/update, or full platform acceptance."
+          }
+          pathlib.Path(f"reports/platform-report-{os.environ['PLATFORM']}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          PY
+      - name: Upload platform report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: platform-${{ matrix.platform }}-report
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 30
+
+  finalize:
+    name: Honest manifest and draft release
+    needs: [preflight, release-quality, package]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform reports and passed packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: platform-*-report
+          path: reports
+          merge-multiple: true
+      - name: Download only successfully packaged archives
+        if: always()
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Build manifest and create draft release
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.preflight.outputs.commit }}
+          QUALITY_RESULT: ${{ needs.release-quality.result }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const needs = JSON.parse(process.env.NEEDS_JSON);
+            const tag = process.env.RELEASE_TAG;
+            if (!tag) throw new Error('Release preflight did not produce a tag');
+            const platforms = ['linux', 'windows', 'macos'];
+            const entries = platforms.map(platform => {
+              const filename = `platform-report-${platform}.json`;
+              const reportPath = path.join('reports', filename);
+              const jobResult = needs.package.result === 'success'
+                ? 'passed'
+                : needs.package.result === 'cancelled' ? 'cancelled' : 'failed';
+              if (!fs.existsSync(reportPath)) {
+                return { platform, status: 'not_run', package_included: false, reason: 'No platform report artifact was produced; platform result is not claimed.' };
+              }
+              const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+              const artifact = fs.readdirSync('dist').find(name => name.endsWith(`-${platform}-`) && name.endsWith('.zip'));
+              return { ...report, job_result: jobResult, package_included: report.status === 'passed' && Boolean(artifact), artifact };
+            });
+            const platformStatuses = entries.map(entry => entry.status);
+            const quality = process.env.QUALITY_RESULT === 'success' ? 'passed' : process.env.QUALITY_RESULT;
+            const overall = quality !== 'passed' || platformStatuses.some(status => ['failed', 'cancelled'].includes(status))
+              ? 'failed'
+              : platformStatuses.some(status => status !== 'passed') ? 'partial' : 'passed';
+            const manifest = {
+              schema_version: 1,
+              tag,
+              commit: process.env.RELEASE_COMMIT,
+              quality_gate: quality,
+              overall_status: overall,
+              platform_acceptance_status: 'not_run',
+              release_type: 'draft_raw_binaries',
+              platforms: entries,
+              exclusions: [
+                'No code signing, notarization, MSIX, Store submission, installer, or update validation.',
+                'No accessibility, sandbox, install/uninstall, or full GUI acceptance claim.',
+                'Only platforms with their own successful core tests, GUI build/smoke, and package step are included.'
+              ]
+            };
+            fs.writeFileSync('release-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+            const { data: release } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag }).catch(error => {
+              if (error.status !== 404) throw error;
+              return { data: null };
+            });
+            if (release && !release.draft) throw new Error(`Refusing to replace published release ${tag}`);
+            const body = [
+              `Automated **draft** packaging for ${tag}.`,
+              ``,
+              `Overall validation: **${overall}**. Workspace quality: **${quality}**.`,
+              `Platform acceptance: **not run**. These are unsigned raw executable archives, not installers.`,
+              ``,
+              '| Platform | Status | Package |',
+              '| --- | --- | --- |',
+              ...entries.map(entry => `| ${entry.platform} | ${entry.status} | ${entry.package_included ? entry.artifact : 'excluded'} |`),
+              ``,
+              'See `release-manifest.json` for checks, commit identity, and explicit exclusions. Human review is required before publication.'
+            ].join('\n');
+            const draft = release || await github.rest.repos.createRelease({ ...context.repo, tag, name: tag, body, draft: true, target_commitish: process.env.RELEASE_COMMIT });
+            if (release) await github.rest.repos.updateRelease({ ...context.repo, release_id: release.id, body });
+            const assets = fs.readdirSync('dist').filter(name => name.endsWith('.zip'));
+            for (const name of assets) {
+              await github.rest.repos.uploadReleaseAsset({
+                ...context.repo, release_id: draft.id, name,
+                data: fs.createReadStream(path.join('dist', name)),
+                headers: { 'content-type': 'application/zip', 'content-length': fs.statSync(path.join('dist', name)).size }
+              });
+            }
+            await github.rest.repos.uploadReleaseAsset({
+              ...context.repo, release_id: draft.id, name: 'release-manifest.json',
+              data: fs.readFileSync('release-manifest.json'),
+              headers: { 'content-type': 'application/json', 'content-length': fs.statSync('release-manifest.json').size }
+            });
