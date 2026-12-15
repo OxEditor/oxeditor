@@ -122,21 +122,32 @@ jobs:
       - name: Build GUI on this platform
         id: gui
         run: cargo build --locked -p oxeditor
-      - name: Linux GUI smoke test under Xvfb
+      - name: Linux GUI first-frame smoke test under Xvfb
         if: runner.os == 'Linux'
         id: gui-smoke
         run: |
-          set +e
-          timeout 15s xvfb-run -a cargo run --locked -p oxeditor
-          code=$?
-          set -e
-          test "$code" -eq 124
+          ready_file="$RUNNER_TEMP/oxeditor-ready"
+          rm -f "$ready_file"
+          # shellcheck disable=SC2016
+          xvfb-run -a sh -c 'echo $$ > "$1"; exec env OXEDITOR_SMOKE_READY_FILE="$2" ./target/debug/oxeditor' sh "$RUNNER_TEMP/oxeditor-pid" "$ready_file" &
+          launcher_pid=$!
+          for _ in $(seq 1 50); do
+            test -f "$ready_file" && break
+            kill -0 "$launcher_pid" 2>/dev/null || break
+            sleep 0.2
+          done
+          test -f "$ready_file"
+          kill -0 "$launcher_pid"
+          app_pid=$(cat "$RUNNER_TEMP/oxeditor-pid")
+          kill "$app_pid" 2>/dev/null || true
+          kill "$launcher_pid" 2>/dev/null || true
+          wait "$launcher_pid" 2>/dev/null || true
       - name: Build release GUI binary on this platform
         id: build
         run: cargo build --release --locked -p oxeditor
       - name: Package Linux archive
         if: runner.os == 'Linux'
-        id: package
+        id: package_linux
         env:
           RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
         run: |
@@ -146,7 +157,8 @@ jobs:
           (cd dist && zip -r "oxeditor-${RELEASE_TAG}-linux-x86_64.zip" oxeditor)
       - name: Package Windows archive
         if: runner.os == 'Windows'
-        id: package
+        id: package_windows
+        shell: pwsh
         env:
           RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
         run: |
@@ -158,7 +170,7 @@ jobs:
           Compress-Archive -Path dist/oxeditor -DestinationPath "dist/oxeditor-$env:RELEASE_TAG-windows-x86_64.zip"
       - name: Package macOS archive
         if: runner.os == 'macOS'
-        id: package
+        id: package_macos
         env:
           RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
         run: |
@@ -187,7 +199,7 @@ jobs:
           GUI_RESULT: ${{ steps.gui.outcome }}
           SMOKE_RESULT: ${{ steps.gui-smoke.outcome }}
           BUILD_RESULT: ${{ steps.build.outcome }}
-          PACKAGE_RESULT: ${{ steps.package.outcome }}
+          PACKAGE_RESULT: ${{ steps.package_linux.outcome || steps.package_windows.outcome || steps.package_macos.outcome }}
           TARGET: "$(rustc -vV | sed -n 's/^host: //p')"
         run: |
           mkdir -p reports

@@ -144,9 +144,10 @@ jobs:
           sudo apt-get install -y xvfb
           ready_file="$RUNNER_TEMP/oxeditor-ready"
           rm -f "$ready_file"
+          # shellcheck disable=SC2016
           xvfb-run -a sh -c 'echo $$ > "$1"; exec env OXEDITOR_SMOKE_READY_FILE="$2" ./target/debug/oxeditor' sh "$RUNNER_TEMP/oxeditor-pid" "$ready_file" &
           launcher_pid=$!
-          for attempt in $(seq 1 50); do
+          for _ in $(seq 1 50); do
             test -f "$ready_file" && break
             kill -0 "$launcher_pid" 2>/dev/null || break
             sleep 0.2
