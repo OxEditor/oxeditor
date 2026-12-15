@@ -160,19 +160,7 @@ pub struct FileSource {
 impl FileSource {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();
-        let mut options = OpenOptions::new();
-        options.read(true);
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::OpenOptionsExt;
-            use windows_sys::Win32::Storage::FileSystem::{
-                FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-            };
-
-            // Keep the source handle shareable so atomic save can replace the open file.
-            options.share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE);
-        }
-        let mut file = options.open(path)?;
+        let mut file = OpenOptions::new().read(true).open(path)?;
         let metadata = file.metadata()?;
         let identity = FileIdentity::from_file(&file, path)?;
         validate_utf8(&mut file, metadata.len(), path)?;
@@ -342,6 +330,31 @@ fn parent_directory(path: &Path) -> &Path {
         .unwrap_or_else(|| Path::new("."))
 }
 
+fn persist_temporary(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        // NamedTempFile::persist keeps its handle open while tempfile calls MoveFileExW.
+        // Close it first so Windows can complete the atomic replacement.
+        let temporary = temporary.into_temp_path();
+        match temporary.persist(path) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                let persist_error = error.error;
+                let _ = error.path.close();
+                Err(persist_error)
+            }
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        temporary
+            .persist(path)
+            .map(|_| ())
+            .map_err(|error| error.error)
+    }
+}
+
 fn canonical_origin_id(path: &Path) -> io::Result<String> {
     let absolute = if path.is_absolute() {
         path.to_path_buf()
@@ -471,9 +484,11 @@ where
     }
 
     let identity = FileIdentity::from_file(temporary.as_file(), path)?;
-    temporary
-        .persist(path)
-        .map_err(|error| DocumentError::Io(io::Error::other(error.to_string())))?;
+    persist_temporary(temporary, path).map_err(|error| {
+        DocumentError::Io(io::Error::other(format!(
+            "failed to persist temporary file: {error}"
+        )))
+    })?;
 
     Ok(SaveOutcome {
         identity,
@@ -531,6 +546,23 @@ mod tests {
         document.apply_edit(TextEdit::insert(0, "two")).unwrap();
         save_document(&mut document, &path, SaveOptions::default()).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "twoonebase");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_repeated_save_replaces_open_document_source() {
+        let directory = tempdir().unwrap();
+        let path = directory.path().join("windows-repeat.txt");
+        fs::write(&path, "base").unwrap();
+        let mut document = open_document(&path).unwrap();
+        let mut expected = "base".to_owned();
+
+        for text in ["one", "two", "three"] {
+            document.apply_edit(TextEdit::insert(0, text)).unwrap();
+            expected = format!("{text}{expected}");
+            save_document(&mut document, &path, SaveOptions::default()).unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+        }
     }
 
     #[test]
