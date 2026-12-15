@@ -29,7 +29,7 @@ Use a **chunked piece table over immutable file-backed and heap sources** as the
 - Run I/O and indexing off the UI thread; support cancellation.
 - Stream saves to a sibling temporary file, sync, then atomically replace.
 
-UI-independent core crates forbid unsafe code. File mapping or platform-specific operations, if needed, belong in narrow reviewed adapters.
+UI-independent core crates forbid unsafe code. File mapping or platform-specific operations, if needed, belong in narrow reviewed adapters. `ox-fs` denies unsafe by default and allows it only in its Windows platform module, which queries volume serial number and file index from an already-open handle; path metadata and document logic remain outside that adapter.
 
 ## Consequences
 
@@ -53,6 +53,7 @@ UI-independent core crates forbid unsafe code. File mapping or platform-specific
 - UTF-8 boundary, combining/ZWJ, CJK width, LF/CRLF, empty-file, and huge-single-line cases.
 - Selection/anchor mapping, undo grouping, revision conflicts, and keymap context tests.
 - Save-failure/cancellation tests proving the original remains unchanged.
+- File-identity tests on each OS, including Windows open-handle volume/file-index identity and replacement detection.
 - M1 fixture exactly 1,000,000,000 valid UTF-8 bytes; first viewport ≤3 s; warm viewport scrolling p95 ≤100 ms; document-owned heap <128 MiB; process RSS growth <256 MiB over empty-editor baseline excluding OS cache/GPU; first search results ≤200 ms.
 - Repeat the gate on Windows, Linux, and macOS before declaring it passed.
 

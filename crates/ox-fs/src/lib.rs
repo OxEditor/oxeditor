@@ -1,11 +1,14 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+// Unsafe code is permitted only in this narrow, reviewed Windows platform adapter.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod platform;
 
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Seek};
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
-#[cfg(windows)]
-use std::os::windows::fs::MetadataExt;
 use std::path::Path;
 #[cfg(not(any(unix, windows)))]
 use std::path::PathBuf;
@@ -39,19 +42,22 @@ impl FileIdentity {
     /// Reads the identity of the file currently at `path`, following symbolic links.
     pub fn from_path(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();
-        Self::from_metadata(&fs::metadata(path)?, path)
+        Self::from_file(&File::open(path)?, path)
     }
 
-    fn from_metadata(metadata: &Metadata, _path: &Path) -> io::Result<Self> {
+    fn from_file(file: &File, _path: &Path) -> io::Result<Self> {
+        let metadata = file.metadata()?;
+        #[cfg(windows)]
+        let (volume_serial_number, file_index) = platform::windows::file_identity(file)?;
         Ok(Self {
             #[cfg(unix)]
             device: metadata.dev(),
             #[cfg(unix)]
             inode: metadata.ino(),
             #[cfg(windows)]
-            volume_serial_number: metadata.volume_serial_number(),
+            volume_serial_number,
             #[cfg(windows)]
-            file_index: metadata.file_index(),
+            file_index,
             #[cfg(not(any(unix, windows)))]
             path: _path.to_path_buf(),
             len: metadata.len(),
@@ -156,7 +162,7 @@ impl FileSource {
         let path = path.as_ref();
         let mut file = OpenOptions::new().read(true).open(path)?;
         let metadata = file.metadata()?;
-        let identity = FileIdentity::from_metadata(&metadata, path)?;
+        let identity = FileIdentity::from_file(&file, path)?;
         validate_utf8(&mut file, metadata.len(), path)?;
         let canonical_path = path.canonicalize()?;
         let origin_id = canonical_path
@@ -189,7 +195,7 @@ impl DocumentSource for FileSource {
             .file
             .lock()
             .map_err(|_| io::Error::other("file source lock was poisoned"))?;
-        let current = FileIdentity::from_metadata(&file.metadata()?, Path::new(&self.origin_id))?;
+        let current = FileIdentity::from_file(&file, Path::new(&self.origin_id))?;
         if current != self.source_identity {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -452,7 +458,7 @@ where
             .set_permissions(metadata.permissions())?;
     }
 
-    let identity = FileIdentity::from_metadata(&temporary.as_file().metadata()?, path)?;
+    let identity = FileIdentity::from_file(temporary.as_file(), path)?;
     temporary
         .persist(path)
         .map_err(|error| DocumentError::Io(io::Error::other(error.to_string())))?;
