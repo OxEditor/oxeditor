@@ -2,12 +2,13 @@
 all-features = true
 
 [advisories]
-vulnerability = "deny"
-unmaintained = "all"
-unsound = "deny"
+# cargo-deny 0.18 version 2 denies vulnerabilities, unmaintained, unsound, and notices by default.
+version = 2
 yanked = "deny"
 
 [licenses]
+# Version 2 denies unlicensed and unlisted licenses by default.
+version = 2
 allow = [
     "Apache-2.0",
     "MIT",
@@ -18,7 +19,6 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.8
-unlicensed = "deny"
 
 [sources]
 unknown-registry = "deny"
