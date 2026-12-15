@@ -529,8 +529,9 @@ def validate_config(config: Any) -> None:
             for entry in entries:
                 if not isinstance(entry, dict) or not isinstance(entry.get("context"), str) or not entry["context"]:
                     fail("each required check needs a nonempty context")
-                if entry.get("integration_id") != 0:
-                    fail("required checks must use integration_id 0 until an App ID is deliberately selected")
+                integration_id = entry.get("integration_id")
+                if not isinstance(integration_id, int) or isinstance(integration_id, bool) or integration_id <= 0:
+                    fail("required checks must use a positive GitHub App integration ID")
                 checks.append(entry["context"])
     if "required_status_checks" not in {rule.get("type") for rule in rules}:
         fail("ruleset must include required_status_checks")
