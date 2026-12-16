@@ -31,6 +31,12 @@ Additional metadata is evidence-based:
 
 Identifiers are never zero-padded. Preserve assigned numeric identity when renaming files or records. Every issue body follows the [canonical issue template](issue-template.md), and triage validates the required section headings.
 
+## Implementation intake manifests
+
+[`issues/native/m2-m5-implementation.json`](../../issues/native/m2-m5-implementation.json) is an idempotent, marker-owned intake for 30 planned M2–M5 child issues. [The M2–M5 intake record](m2-m5-intake.md) documents the audit boundary, stable keys, dependencies, and sensitive-area policy. It does not create hosted issues, assign GitHub issue numbers, approve work, or certify a milestone. Existing responsibilities in #2, #4, #10, #31, #32, #42, and REVIEW-1 through REVIEW-31 remain authoritative and are not duplicated.
+
+A future synchronization must be separately authorized, use the canonical importer, validate hosted labels and named milestones first, and regenerate the GitHub issue map. Until then, the manifest and intake record remain non-authoritative planning material; all implementation evidence stays `not run`/`pending`.
+
 ## Lifecycle labels and Project status
 
 Issue status labels are the canonical evidence-based lifecycle. Only one status label may be present:

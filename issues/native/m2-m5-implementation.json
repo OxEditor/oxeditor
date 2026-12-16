@@ -1,0 +1,1206 @@
+[
+  {
+    "key": "M2-CSV-CORE",
+    "title": "Implement streaming CSV, TSV, and DSV detection with protected headings",
+    "type": "feature",
+    "areas": [
+      "csv",
+      "large-file"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "CSV-1",
+      "CSV-2"
+    ],
+    "dependencies": [
+      "#2"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: csv",
+      "area: large-file",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:11-12",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-CSV-CORE -->\n\n## Summary\n\nM2 needs bounded, deterministic delimited-text detection and heading protection before cell workflows can safely operate.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:11-12`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `CSV-1`, `CSV-2`.\n- Dependencies: #2. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, human-review.\n\n## Scope\n\n### In scope\n\n- Stream CSV, TSV, and DSV parsing through bounded windows without materializing whole files.\n- Support delimiter override and persist the selected mode across save/reopen.\n- Freeze and protect heading rows during navigation and editing; unfreeze explicitly.\n- Cover quoted delimiters, embedded newlines, Unicode, empty input, and malformed records with original golden fixtures.\n\n### Out of scope\n\n- Full spreadsheet formula evaluation, external workspace transforms, or vendor format parity.\n- Silent repair of malformed input or unbounded whole-file parsing.\n\n## Acceptance Criteria\n\n- [ ] `M2-CSV-CORE-1`: detection and delimiter-override golden tests cover CSV, TSV, DSV, quotes, embedded newlines, Unicode, empty, and malformed inputs.\n- [ ] `M2-CSV-CORE-2`: parsing stays within a documented window/memory bound on the deterministic large fixture and reports progress/cancellation.\n- [ ] `M2-CSV-CORE-3`: protected heading rows cannot be changed by navigation or cell operations; unfreeze restores normal editing.\n- [ ] `M2-CSV-CORE-4`: save/reopen preserves content, selected delimiter, and heading state; cancellation or parse failure leaves original bytes unchanged.\n- [ ] `M2-CSV-CORE-5`: original author docs describe supported syntax, limits, and malformed-record behavior; matrix rows remain planned until reviewed evidence exists.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Malformed or ambiguous records could cause data loss: reject explicitly and preserve the source.\n- Large fields could defeat bounded parsing: enforce documented field/record limits and test cancellation.\n- Rollback disables delimited mode without rewriting the document; no migration may alter original bytes.\n\n## References\n\n- Issue: `M2-CSV-CORE`; dependencies: #2.\n- Capability ID: `CSV-1`, `CSV-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:11-12` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `CSV-1`, `CSV-2`.\n"
+  },
+  {
+    "key": "M2-CSV-OPS",
+    "title": "Implement cell selection, sort, filter, and row/column operations",
+    "type": "feature",
+    "areas": [
+      "csv",
+      "core"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "CSV-3"
+    ],
+    "dependencies": [
+      "M2-CSV-CORE"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "document-integrity",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: csv",
+      "area: core",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:13",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-CSV-OPS -->\n\n## Summary\n\nCell operations must produce exact, reversible results on the bounded delimited model rather than ad hoc text replacements.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:13`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `CSV-3`.\n- Dependencies: M2-CSV-CORE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, document-integrity, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Add cell selection and navigation tied to stable UTF-8 document ranges.\n- Implement sort, filter, insert row/column, and delete row/column as validated document transactions.\n- Provide preview and cancellation for operations that exceed the bounded window.\n- Preserve undo/redo grouping and external-change checks.\n\n### Out of scope\n\n- Formulas, macros inside cells, or unlimited in-memory sort workspaces.\n- Operations that silently coerce malformed records or discard protected headings.\n\n## Acceptance Criteria\n\n- [ ] `M2-CSV-OPS-1`: deterministic golden tests compare exact output bytes for selection, sort, filter, and row/column insertion/deletion.\n- [ ] `M2-CSV-OPS-2`: every operation is undoable/redoable as a documented unit and preserves selections/anchors at UTF-8 boundaries.\n- [ ] `M2-CSV-OPS-3`: cancellation, limit exhaustion, stale revision, and malformed input leave the original document unchanged.\n- [ ] `M2-CSV-OPS-4`: protected headings remain immutable and large operations record fixture/hash, memory bound, and latency conditions.\n- [ ] `M2-CSV-OPS-5`: Windows, Linux, and macOS workflow evidence is recorded independently; unrun platforms are not passes.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Incorrect range mapping can corrupt unrelated cells: use the core transaction API and differential tests.\n- Large sorts may exceed memory: use bounded windows or fail before mutation.\n- Rollback removes the operation from available commands without altering saved user documents.\n\n## References\n\n- Issue: `M2-CSV-OPS`; dependencies: M2-CSV-CORE.\n- Capability ID: `CSV-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:13` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `CSV-3`.\n"
+  },
+  {
+    "key": "M2-CSV-TRANSFORM",
+    "title": "Implement bounded conversion, join, pivot, AutoFill, and Flash Fill workflows",
+    "type": "feature",
+    "areas": [
+      "csv"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "CSV-4",
+      "CSV-5"
+    ],
+    "dependencies": [
+      "M2-CSV-CORE",
+      "M2-CSV-OPS"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "document-integrity",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: csv",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:14-15",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-CSV-TRANSFORM -->\n\n## Summary\n\nRepresentative data transforms need deterministic outputs and explicit limits so unsupported cases cannot damage source data.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:14-15`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `CSV-4`, `CSV-5`.\n- Dependencies: M2-CSV-CORE, M2-CSV-OPS. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, document-integrity, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Implement conversion, join, and pivot for representative deterministic fixtures.\n- Implement AutoFill and Flash Fill patterns with documented matching rules.\n- Use bounded windows or an explicitly bounded external workspace and require confirmation before replacing source content.\n- Report unsupported constructs without modifying the source.\n\n### Out of scope\n\n- General-purpose spreadsheet formula parity or vendor algorithm equivalence.\n- Unbounded external workspaces, silent source replacement, or proprietary sample data.\n\n## Acceptance Criteria\n\n- [ ] `M2-CSV-TRANSFORM-1`: conversion, join, pivot, AutoFill, and Flash Fill golden fixtures produce exact expected bytes.\n- [ ] `M2-CSV-TRANSFORM-2`: unsupported patterns fail with actionable errors and zero source mutations.\n- [ ] `M2-CSV-TRANSFORM-3`: cancellation, workspace failure, and limit exhaustion clean up temporary data and preserve the original.\n- [ ] `M2-CSV-TRANSFORM-4`: performance evidence records fixture/hash, workspace bound, hardware, build profile, cache state, and exclusions.\n- [ ] `M2-CSV-TRANSFORM-5`: docs state supported patterns and deviations; matrix verification changes only after independent review.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Transform ambiguity can silently change data: require preview/confirmation and golden tests.\n- External workspaces may expose private data: use confined storage, documented cleanup, and no secret logging.\n- Rollback disables transforms and removes only application-owned temporary workspaces.\n\n## References\n\n- Issue: `M2-CSV-TRANSFORM`; dependencies: M2-CSV-CORE, M2-CSV-OPS.\n- Capability ID: `CSV-4`, `CSV-5`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:14-15` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `CSV-4`, `CSV-5`.\n"
+  },
+  {
+    "key": "M2-ENCODING",
+    "title": "Implement explicit Unicode normalization and encoded-text conversion",
+    "type": "feature",
+    "areas": [
+      "encoding",
+      "core"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "ENC-3"
+    ],
+    "dependencies": [
+      "#2"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: encoding",
+      "area: core",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:18",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-ENCODING -->\n\n## Summary\n\nNormalization and encoded-text conversion must be explicit, reversible where possible, and never silently rewrite a document.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:18`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `ENC-3`.\n- Dependencies: #2. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, human-review.\n\n## Scope\n\n### In scope\n\n- Add Unicode normalization forms and encoded-text conversions supported by the approved codec set.\n- Use known vectors and round-trip fixtures, including combining characters and invalid sequences.\n- Require explicit user action and preview before conversion; preserve original bytes on failure/cancellation.\n\n### Out of scope\n\n- Silent normalization on open/save or unverified code-page parity across editions/platforms.\n- Lossy conversion presented as reversible.\n\n## Acceptance Criteria\n\n- [ ] `M2-ENCODING-1`: known normalization vectors and encoded-text conversion fixtures pass with exact expected bytes.\n- [ ] `M2-ENCODING-2`: invalid or unsupported input returns an actionable error without modifying the source.\n- [ ] `M2-ENCODING-3`: cancellation and conversion failure preserve original bytes, revision history, and origin metadata.\n- [ ] `M2-ENCODING-4`: docs and matrix state supported codecs, lossy cases, and platform deviations without claiming edition parity.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Normalization can change search, comparisons, and saved bytes: keep conversion explicit and previewed.\n- Codec differences can cause data loss: reject unsupported cases and preserve the original.\n- Rollback removes conversion commands; existing files are not rewritten.\n\n## References\n\n- Issue: `M2-ENCODING`; dependencies: #2.\n- Capability ID: `ENC-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:18` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `ENC-3`.\n"
+  },
+  {
+    "key": "M2-FIND-MODES",
+    "title": "Implement find modes and Unicode-aware regex replacement",
+    "type": "feature",
+    "areas": [
+      "search"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "FIND-1",
+      "FIND-2"
+    ],
+    "dependencies": [
+      "#2"
+    ],
+    "sensitive_areas": [
+      "document-integrity",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: search",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:19-20",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-FIND-MODES -->\n\n## Summary\n\nProfessional search requires documented literal, escape, number-range, fuzzy, and Unicode regex semantics with deterministic matches.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:19-20`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `FIND-1`, `FIND-2`.\n- Dependencies: #2. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: document-integrity, human-review.\n\n## Scope\n\n### In scope\n\n- Implement the five find modes over bounded document windows.\n- Support Unicode captures, lookaround, and replacement backreferences within a documented regex subset.\n- Define empty-match, overlap, cancellation, invalid-pattern, and unsupported-construct behavior.\n- Expose match windows rather than whole-document result materialization.\n\n### Out of scope\n\n- Unbounded regex execution, silent fallback to different semantics, or vendor engine parity.\n- Whole-file search result allocation.\n\n## Acceptance Criteria\n\n- [ ] `M2-FIND-MODES-1`: golden cases for literal, escape, number-range, fuzzy, and regex modes include empty matches and overlapping boundaries.\n- [ ] `M2-FIND-MODES-2`: Unicode capture, lookaround, and backreference golden cases pass.\n- [ ] `M2-FIND-MODES-3`: invalid/unsupported patterns and cancellation produce explicit errors with no partial replacements or panics.\n- [ ] `M2-FIND-MODES-4`: pathological patterns have documented resource limits and deterministic timeout/error behavior.\n- [ ] `M2-FIND-MODES-5`: first-search and bounded-window evidence records fixture/hash and platform conditions.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Regex backtracking can hang or exhaust memory: enforce limits and test adversarial patterns.\n- Boundary semantics can miss or overmatch text: use golden and property tests.\n- Replacement can partially alter document intent: validate matches and replacements atomically and preserve the original on failure.\n- Rollback reverts the search engine without changing documents; saved search settings remain compatible or reset explicitly.\n\n## References\n\n- Issue: `M2-FIND-MODES`; dependencies: #2.\n- Capability ID: `FIND-1`, `FIND-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:19-20` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `FIND-1`, `FIND-2`.\n"
+  },
+  {
+    "key": "M2-FIND-FILES",
+    "title": "Implement cross-file find and replace with preview and failure isolation",
+    "type": "feature",
+    "areas": [
+      "search",
+      "large-file"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "FIND-3"
+    ],
+    "dependencies": [
+      "M2-FIND-MODES",
+      "#42"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "document-integrity",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: search",
+      "area: large-file",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:21",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-FIND-FILES -->\n\n## Summary\n\nCross-file replacement must confine roots, report each file independently, and preserve every original when preview, cancellation, or a write fails.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:21`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `FIND-3`.\n- Dependencies: M2-FIND-MODES, #42. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, document-integrity, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Add confined-root discovery and bounded per-file search.\n- Provide preview, explicit confirmation, progress, and cooperative cancellation.\n- Apply replacements through the reviewed atomic-save path with per-file result isolation.\n- Handle read-only files, permission failures, stale external changes, and partial batch outcomes.\n\n### Out of scope\n\n- Unconfined recursive search, silent skipped failures, or non-atomic per-file replacement.\n- Reporting a failed file as successful.\n\n## Acceptance Criteria\n\n- [ ] `M2-FIND-FILES-1`: preview and batch tests cover read-only, permission-denied, externally changed, cancelled, and mixed-success files.\n- [ ] `M2-FIND-FILES-2`: each failed or cancelled file retains its original bytes/hash and no failure is reported as success.\n- [ ] `M2-FIND-FILES-3`: root confinement rejects symlink/path escapes and logs no private document contents.\n- [ ] `M2-FIND-FILES-4`: large batches remain bounded and cancellable; UI remains responsive through #42 dispatch.\n- [ ] `M2-FIND-FILES-5`: docs describe root policy, result states, and recovery; platform evidence distinguishes passed/failed/skipped/not run.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Batch writes amplify data-loss risk: require preview, per-file atomic saves, and conflict checks.\n- Root traversal can expose private files: enforce confinement and sanitized diagnostics.\n- Rollback disables batch replacement; no automatic reverse rewrite is attempted because later user edits may conflict.\n\n## References\n\n- Issue: `M2-FIND-FILES`; dependencies: M2-FIND-MODES, #42.\n- Capability ID: `FIND-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:21` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `FIND-3`; related `#42`.\n"
+  },
+  {
+    "key": "M2-COMPARE",
+    "title": "Implement document comparison, synchronized scroll, rescan, and report export",
+    "type": "feature",
+    "areas": [
+      "core",
+      "ui",
+      "search"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "COMPARE-1"
+    ],
+    "dependencies": [
+      "#2",
+      "#42"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: core",
+      "area: ui",
+      "area: search",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:22",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-COMPARE -->\n\n## Summary\n\nComparison must identify changed files and revisions, remain usable during rescan, and export a report without modifying either source.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:22`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `COMPARE-1`.\n- Dependencies: #2, #42. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, human-review.\n\n## Scope\n\n### In scope\n\n- Compare two changed documents or file revisions using bounded windows.\n- Add synchronized scrolling, navigation between changes, and rescan after external updates.\n- Export an original report tied to the compared revision identities/hashes.\n- Handle cancellation, unreadable files, stale revisions, and large-file limits explicitly.\n\n### Out of scope\n\n- Three-way merge, automatic conflict resolution, or unbounded diff materialization.\n- Claims about unresolved edition/default-option limitations.\n\n## Acceptance Criteria\n\n- [ ] `M2-COMPARE-1`: deterministic fixtures identify exact changed ranges and unchanged bytes.\n- [ ] `M2-COMPARE-2`: synchronized scroll and change navigation preserve focus and selections.\n- [ ] `M2-COMPARE-2A`: rescan detects external updates, rejects stale reports, and never modifies either source.\n- [ ] `M2-COMPARE-3`: exported reports record compared paths sanitized for privacy, revision/hash identities, options, and timestamp.\n- [ ] `M2-COMPARE-4`: cancellation and large-file limits leave sources unchanged and keep the UI responsive.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Stale comparisons can mislead users: bind reports to revision identities and mark stale results.\n- Reports may leak private paths/content: sanitize by default and require explicit detail.\n- Rollback disables comparison/report export without altering source documents.\n\n## References\n\n- Issue: `M2-COMPARE`; dependencies: #2, #42.\n- Capability ID: `COMPARE-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:22` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `COMPARE-1`.\n"
+  },
+  {
+    "key": "M2-WORKSPACE",
+    "title": "Implement workspace restore, tabs, groups, splits, projects, and symbol navigation",
+    "type": "feature",
+    "areas": [
+      "ui",
+      "core"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "WORKSPACE-1",
+      "WORKSPACE-2"
+    ],
+    "dependencies": [
+      "#2",
+      "#4",
+      "#42"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "area: core",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:23-24",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-WORKSPACE -->\n\n## Summary\n\nWorkspace state should restore productive layouts and file context while keeping recovery distinct from undo and consuming #4 host-native UI conventions rather than redefining them.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:23-24`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `WORKSPACE-1`, `WORKSPACE-2`.\n- Dependencies: #2, #4, #42. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, human-review.\n\n## Scope\n\n### In scope\n\n- Persist files, settings, bookmarks, project membership, tabs, groups, splits, and symbol navigation state.\n- Restore layouts across restart using #4 host-native window behavior and explicit missing-file handling.\n- Keep recovery artifacts separate from undo history and document origins.\n- Bound persisted state and validate it before use.\n\n### Out of scope\n\n- Persisted undo, cloud sync, or silently reopening files over newer external changes.\n- Redefining #4 host-native UI profiles or forcing one hard-coded window layout across all hosts.\n\n## Acceptance Criteria\n\n- [ ] `M2-WORKSPACE-1`: restart restores files, settings, and bookmarks from deterministic state; recovery remains separate from undo.\n- [ ] `M2-WORKSPACE-2`: tabs, groups, splits, project membership, symbols, focus, and layout pass navigation/persistence tests.\n- [ ] `M2-WORKSPACE-3`: corrupt, oversized, or incompatible workspace state fails safely with a recoverable default.\n- [ ] `M2-WORKSPACE-4`: missing/externally changed files require explicit resolution and are never silently overwritten.\n- [ ] `M2-WORKSPACE-5`: Windows, macOS, GNOME, and KDE workflow-specific window, high-contrast, DPI, and accessibility evidence consumes the #4 baseline; unavailable evidence is skipped, not passed.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Workspace files can contain private paths: store confined state, avoid secrets, and sanitize diagnostics.\n- Automatic restore can conflict with external edits: require resolution and preserve origin checks.\n- Rollback ignores incompatible workspace state without deleting user settings or documents.\n\n## References\n\n- Issue: `M2-WORKSPACE`; dependencies: #2, #4, #42.\n- Capability ID: `WORKSPACE-1`, `WORKSPACE-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:23-24` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-02`; `WORKSPACE-1`, `WORKSPACE-2`; related `#4`.\n"
+  },
+  {
+    "key": "M2-COMMAND-UI",
+    "title": "Implement shared command taxonomy, menus, and verified toolbars",
+    "type": "feature",
+    "areas": [
+      "ui",
+      "core"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "UI-1",
+      "UI-2"
+    ],
+    "dependencies": [
+      "#4",
+      "#42"
+    ],
+    "sensitive_areas": [
+      "public-api",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "area: core",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:25-26",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-COMMAND-UI -->\n\n## Summary\n\nMenus, toolbars, palette, keymaps, macros, and automation must dispatch the same stable command IDs instead of parallel action paths, using #4 host-native UI conventions.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:25-26`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `UI-1`, `UI-2`.\n- Dependencies: #4, #42. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: public-api, human-review.\n\n## Scope\n\n### In scope\n\n- Define the required File-through-Help command families and availability reasons.\n- Route menus and toolbars through the shared command registry using #42 asynchronous dispatch.\n- Distinguish verified default toolbars from toggleable Favorites, Markdown/HTML, and Snippets bars.\n- Provide keyboard access, visible focus, and host-native presentation using the #4 platform profiles.\n\n### Out of scope\n\n- Claiming a complete released default menu tree while source verification remains unresolved.\n- Redefining #4 host-native UI profiles or copying proprietary menus, icons, screenshots, or help prose.\n\n## Acceptance Criteria\n\n- [ ] `M2-COMMAND-UI-1`: every required command family dispatches a registered stable ID; unavailable actions explain why.\n- [ ] `M2-COMMAND-UI-2`: menu/toolbar/palette/keymap/macro automation references resolve to the same registry entries.\n- [ ] `M2-COMMAND-UI-3`: tests distinguish verified defaults from toggleable special toolbars and preserve uncertainty in docs.\n- [ ] `M2-COMMAND-UI-4`: workflow-specific keyboard-only completion, focus, high-contrast, DPI, and accessibility evidence consumes the #4 baseline on each supported platform.\n- [ ] `M2-COMMAND-UI-5`: public command-ID compatibility and deprecation rules receive human review.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Command-ID drift can break macros and automation: enforce registry references and compatibility tests.\n- Blocking handlers can freeze UI: consume #42 and test panic/error reporting.\n- Rollback retains stable IDs and maps removed commands to explicit unavailable results.\n\n## References\n\n- Issue: `M2-COMMAND-UI`; dependencies: #4, #42.\n- Capability ID: `UI-1`, `UI-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:25-26` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-10`; `SRC-REF-18`; `UI-1`, `UI-2`; related `#4`, `#42`.\n"
+  },
+  {
+    "key": "M2-CUSTOMIZATION",
+    "title": "Implement persistent menu, layout, and status-item customization",
+    "type": "feature",
+    "areas": [
+      "ui"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "UI-3",
+      "UI-4",
+      "UI-5"
+    ],
+    "dependencies": [
+      "M2-COMMAND-UI"
+    ],
+    "sensitive_areas": [
+      "file-io",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:27-29",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-CUSTOMIZATION -->\n\n## Summary\n\nUsers need reversible customization of commands, docks, split bars, groups, and status items without unstable layouts or lost settings.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:27-29`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `UI-3`, `UI-4`, `UI-5`.\n- Dependencies: M2-COMMAND-UI. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: file-io, human-review.\n\n## Scope\n\n### In scope\n\n- Add command reordering, conflict reporting, reset, and persistence.\n- Add layout persistence for split bars, docks, groups, windows, and toolbars.\n- Add status-item reorder/hide with accurate encoding, newline, position, and large-file progress values.\n- Validate persisted settings and respect host window-manager differences.\n\n### Out of scope\n\n- Arbitrary plug-in UI injection or proprietary dialog layouts.\n- Persisting unsafe or invalid command references.\n\n## Acceptance Criteria\n\n- [ ] `M2-CUSTOMIZATION-1`: reorder, conflict, reset, and restart tests pass for menus and toolbars.\n- [ ] `M2-CUSTOMIZATION-2`: split bars, docks, groups, window, and toolbar positions restore within documented platform behavior.\n- [ ] `M2-CUSTOMIZATION-3`: status reorder/hide persists and displayed encoding/newline/position/progress values match document state.\n- [ ] `M2-CUSTOMIZATION-4`: corrupt or incompatible settings reset safely without affecting documents.\n- [ ] `M2-CUSTOMIZATION-5`: original docs and platform deviations are reviewed with accessibility evidence.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Bad persisted geometry can strand windows: validate bounds and provide reset recovery.\n- Hidden status items can obscure safety information: define protected minimum feedback.\n- Rollback ignores incompatible customization data without deleting user documents.\n\n## References\n\n- Issue: `M2-CUSTOMIZATION`; dependencies: M2-COMMAND-UI.\n- Capability ID: `UI-3`, `UI-4`, `UI-5`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:27-29` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-14`; `SRC-REF-15`; `SRC-REF-16`; `UI-3`, `UI-4`, `UI-5`.\n"
+  },
+  {
+    "key": "M2-KEYMAPS",
+    "title": "Implement default, contextual, and customizable shortcut coverage",
+    "type": "feature",
+    "areas": [
+      "ui",
+      "csv"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "KEY-1",
+      "KEY-2",
+      "KEY-3"
+    ],
+    "dependencies": [
+      "#31",
+      "#32",
+      "M2-COMMAND-UI",
+      "M2-CSV-CORE"
+    ],
+    "sensitive_areas": [],
+    "labels": [
+      "type: feature",
+      "area: ui",
+      "area: csv",
+      "priority: P1",
+      "status: backlog",
+      "automation: candidate"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:30-32",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-KEYMAPS -->\n\n## Summary\n\nWith grammar and precedence owned by #31 and #32, this issue adds the documented default/context bindings and user-facing conflict/reset behavior.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:30-32`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `KEY-1`, `KEY-2`, `KEY-3`.\n- Dependencies: #31, #32, M2-COMMAND-UI, M2-CSV-CORE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: None identified.\n\n## Scope\n\n### In scope\n\n- Consume the corrected parser and deterministic precedence from #31 and #32 without redefining them.\n- Register documented default and context-sensitive shortcuts, including CSV F2/Shift+F2 and navigation/bookmark/compare bindings.\n- Add customization conflict UI, reset, layered overrides, and explicit macOS modifier adaptation.\n- Preserve host accessibility shortcut precedence.\n\n### Out of scope\n\n- Duplicating #31 grammar work or #32 precedence/chord arbitration.\n- Claiming an unverified complete released shortcut tree.\n\n## Acceptance Criteria\n\n- [ ] `M2-KEYMAPS-1`: documented default shortcuts pass context tests on supported platforms with explicit macOS adaptations.\n- [ ] `M2-KEYMAPS-2`: CSV F2/Shift+F2 and documented navigation/bookmark/compare shortcuts invoke the shared command IDs.\n- [ ] `M2-KEYMAPS-3`: duplicate/chord customization uses #32 semantics and presents deterministic conflict/reset UI.\n- [ ] `M2-KEYMAPS-4`: host accessibility shortcuts take precedence and keyboard-only workflows pass.\n- [ ] `M2-KEYMAPS-5`: docs identify verified defaults, context rules, resets, and remaining source uncertainty.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Shortcut conflicts can block accessibility or host commands: enforce host precedence and reset paths.\n- Platform modifier assumptions can break workflows: test each platform explicitly.\n- Rollback restores default bindings without altering command implementations.\n\n## References\n\n- Issue: `M2-KEYMAPS`; dependencies: #31, #32, M2-COMMAND-UI, M2-CSV-CORE.\n- Capability ID: `KEY-1`, `KEY-2`, `KEY-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:30-32` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-11`; `SRC-REF-12`; `SRC-REF-17`; `KEY-1`, `KEY-2`, `KEY-3`; related `#31`, `#32`.\n"
+  },
+  {
+    "key": "M2-MACROS",
+    "title": "Implement original command record and replay macros",
+    "type": "feature",
+    "areas": [
+      "core",
+      "ui"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "MACRO-1"
+    ],
+    "dependencies": [
+      "#42",
+      "M2-COMMAND-UI"
+    ],
+    "sensitive_areas": [
+      "security",
+      "public-api",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: core",
+      "area: ui",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:35",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-MACROS -->\n\n## Summary\n\nOxEditor needs an original deterministic command recorder/replayer, not a JavaScript or VBScript runtime and not vendor script compatibility.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:35`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `MACRO-1`.\n- Dependencies: #42, M2-COMMAND-UI. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: security, public-api, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Record shared command IDs with validated arguments and replay them through #42 dispatch.\n- Reject unsafe host operations, unavailable commands, invalid arguments, and stale document revisions.\n- Report the failing command and preserve accepted edits and undo semantics.\n- Persist only original macro data with a documented version and size bound.\n\n### Out of scope\n\n- JavaScript/VBScript runtimes, arbitrary native code, vendor macro compatibility, or silent unsafe command execution.\n- Unbounded recording or replay.\n\n## Acceptance Criteria\n\n- [ ] `M2-MACROS-1`: deterministic record/replay golden tests produce the same document transactions and undo groups.\n- [ ] `M2-MACROS-2`: unsafe/unavailable commands, invalid arguments, cancellation, and handler panic are rejected without host corruption.\n- [ ] `M2-MACROS-3`: replay stops at the first failure, reports the stable command ID, and preserves accepted edits.\n- [ ] `M2-MACROS-4`: persisted macros are versioned, bounded, validated, and documented as original OxEditor data.\n- [ ] `M2-MACROS-5`: security/public-API review records allowed commands and human approval before exposure.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Macros amplify command privileges: allowlist operations and validate every argument.\n- Replay against stale state can corrupt intent: bind revisions and stop on conflict.\n- Rollback disables macro execution without deleting user-authored macro files.\n\n## References\n\n- Issue: `M2-MACROS`; dependencies: #42, M2-COMMAND-UI.\n- Capability ID: `MACRO-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md; docs/compatibility/matrix.csv:35` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-08`; `MACRO-1`; related `#42`.\n"
+  },
+  {
+    "key": "M2-GATE",
+    "title": "Review M2 capability evidence and record the human milestone decision",
+    "type": "chore",
+    "areas": [
+      "automation",
+      "a11y"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M2 — Professional Workflows",
+    "state": "open",
+    "capability_ids": [
+      "CSV-1",
+      "CSV-2",
+      "CSV-3",
+      "CSV-4",
+      "CSV-5",
+      "ENC-3",
+      "FIND-1",
+      "FIND-2",
+      "FIND-3",
+      "COMPARE-1",
+      "WORKSPACE-1",
+      "WORKSPACE-2",
+      "UI-1",
+      "UI-2",
+      "UI-3",
+      "UI-4",
+      "UI-5",
+      "KEY-1",
+      "KEY-2",
+      "KEY-3",
+      "MACRO-1"
+    ],
+    "dependencies": [
+      "M2-CSV-CORE",
+      "M2-CSV-OPS",
+      "M2-CSV-TRANSFORM",
+      "M2-ENCODING",
+      "M2-FIND-MODES",
+      "M2-FIND-FILES",
+      "M2-COMPARE",
+      "M2-WORKSPACE",
+      "M2-COMMAND-UI",
+      "M2-CUSTOMIZATION",
+      "M2-KEYMAPS",
+      "M2-MACROS"
+    ],
+    "sensitive_areas": [
+      "human-review"
+    ],
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: a11y",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M2-professional-workflows.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M2-GATE -->\n\n## Summary\n\nM2 can pass only after every in-scope capability has reviewed evidence and a human records the milestone decision; this issue does not implement the workflows.\n\n## Context\n\n- Source references: `docs/milestones/M2-professional-workflows.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `CSV-1`, `CSV-2`, `CSV-3`, `CSV-4`, `CSV-5`, `ENC-3`, `FIND-1`, `FIND-2`, `FIND-3`, `COMPARE-1`, `WORKSPACE-1`, `WORKSPACE-2`, `UI-1`, `UI-2`, `UI-3`, `UI-4`, `UI-5`, `KEY-1`, `KEY-2`, `KEY-3`, `MACRO-1`.\n- Dependencies: M2-CSV-CORE, M2-CSV-OPS, M2-CSV-TRANSFORM, M2-ENCODING, M2-FIND-MODES, M2-FIND-FILES, M2-COMPARE, M2-WORKSPACE, M2-COMMAND-UI, M2-CUSTOMIZATION, M2-KEYMAPS, M2-MACROS. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: human-review.\n\n## Scope\n\n### In scope\n\n- Collect issue-linked acceptance, failure/cancellation, accessibility, and three-platform evidence.\n- Reconcile compatibility matrix, help, shortcuts, customization docs, deviations, and known limitations.\n- Verify no open P0 and all required P1 workflows are done; record any approved scope revision.\n- Record a human approval or rejection with evidence links.\n\n### Out of scope\n\n- Self-certification from documentation or partial platform results.\n- Changing capability IDs or acceptance thresholds without an approved issue decision.\n\n## Acceptance Criteria\n\n- [ ] `M2-GATE-1`: every in-scope capability ID links reviewed passing evidence; no row is verified from documentation alone.\n- [ ] `M2-GATE-2`: Windows, Linux, and macOS results distinguish passed/failed/skipped/not run; missing required platforms block a full-pass claim.\n- [ ] `M2-GATE-3`: failure, cancellation, external-change, and original-file preservation evidence is complete where applicable.\n- [ ] `M2-GATE-4`: required checks and independent reviews are complete and no open P0 or required P1 remains.\n- [ ] `M2-GATE-5`: a human milestone decision links evidence, limitations, deviations, and follow-ups.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Evidence aggregation can hide gaps: use a per-capability/per-platform checklist and reject missing entries.\n- Scope pressure can encourage unsupported claims: require human-approved revisions and explicit deviations.\n- Rollback reopens the gate and affected evidence; no user documents or authoritative issue history are deleted.\n\n## References\n\n- Issue: `M2-GATE`; dependencies: M2-CSV-CORE, M2-CSV-OPS, M2-CSV-TRANSFORM, M2-ENCODING, M2-FIND-MODES, M2-FIND-FILES, M2-COMPARE, M2-WORKSPACE, M2-COMMAND-UI, M2-CUSTOMIZATION, M2-KEYMAPS, M2-MACROS.\n- Capability ID: `CSV-1`, `CSV-2`, `CSV-3`, `CSV-4`, `CSV-5`, `ENC-3`, `FIND-1`, `FIND-2`, `FIND-3`, `COMPARE-1`, `WORKSPACE-1`, `WORKSPACE-2`, `UI-1`, `UI-2`, `UI-3`, `UI-4`, `UI-5`, `KEY-1`, `KEY-2`, `KEY-3`, `MACRO-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M2-professional-workflows.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M2-professional-workflows.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- All M2 capability rows in `docs/compatibility/matrix.csv`.\n"
+  },
+  {
+    "key": "M3-PLUGIN-DESIGN",
+    "title": "Decide the versioned plugin manifest, capability, transaction, and IPC design",
+    "type": "design",
+    "areas": [
+      "plugins",
+      "core"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-1",
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "#2",
+      "M2-GATE"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "public-api",
+      "security",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: design",
+      "area: plugins",
+      "area: core",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33-34",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-PLUGIN-DESIGN -->\n\n## Summary\n\nBefore implementation, M3 needs an original architecture decision covering manifest versioning, least capabilities, validated transactions, process isolation, resource limits, and recovery.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33-34`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-1`, `PLUGIN-2`.\n- Dependencies: #2, M2-GATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, public-api, security, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Time-box the design and record alternatives, trade-offs, threats, and an acceptance decision.\n- Define manifest schema, entry points, minimum host version, capability grants/revocation, and compatibility policy.\n- Define document transaction validation, revision conflicts, IPC framing, queue/memory/time bounds, watchdog behavior, and diagnostics.\n- Define platform process/sandbox mechanisms and upgrade/removal recovery without proprietary SDK material.\n\n### Out of scope\n\n- Vendor DLL loading, SDK headers, binary compatibility, JavaScript/VBScript parity, or implementation before design acceptance.\n- Unrestricted filesystem or host-document access.\n\n## Acceptance Criteria\n\n- [ ] `M3-PLUGIN-DESIGN-1`: an accepted ADR/design records alternatives, trade-offs, threats, platform differences, and rejection reasons.\n- [ ] `M3-PLUGIN-DESIGN-2`: manifest/capability/transaction/IPC schemas are versioned with deterministic validation and compatibility rules.\n- [ ] `M3-PLUGIN-DESIGN-3`: the design specifies allow/deny tests, 5-second post-detection watchdog default, bounded queues/memory/messages, and stale-transaction rejection.\n- [ ] `M3-PLUGIN-DESIGN-4`: upgrade, disable, crash, timeout, removal, and recovery behavior is defined for Windows, Linux, and macOS.\n- [ ] `M3-PLUGIN-DESIGN-5`: independent security/public-API review and human acceptance are recorded; no implementation is claimed by the design.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- A flawed trust boundary can expose documents or secrets: require threat modeling and independent review.\n- Early schema churn can break SDK consumers: version the design and record migration/deprecation rules.\n- Rollback rejects the design or revokes affected capabilities without changing user documents.\n\n## References\n\n- Issue: `M3-PLUGIN-DESIGN`; dependencies: #2, M2-GATE.\n- Capability ID: `PLUGIN-1`, `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33-34` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-20`; `SRC-REF-21`; `PLUGIN-1`, `PLUGIN-2`; original process-isolation decision in the M3 specification.\n"
+  },
+  {
+    "key": "M3-PLUGIN-SDK",
+    "title": "Implement the versioned Rust plugin SDK and manifest validation",
+    "type": "feature",
+    "areas": [
+      "plugins"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-1"
+    ],
+    "dependencies": [
+      "M3-PLUGIN-DESIGN"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "public-api",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: plugins",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-PLUGIN-SDK -->\n\n## Summary\n\nPlugin authors need a pinned original Rust SDK whose manifests, capabilities, and public API match the accepted host contract.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-1`.\n- Dependencies: M3-PLUGIN-DESIGN. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, public-api, human-review.\n\n## Scope\n\n### In scope\n\n- Implement manifest parsing/serialization and validation for metadata, identity, versions, entry points, and capabilities.\n- Expose the accepted SDK types and command/document transaction APIs with semantic-versioning and deprecation rules.\n- Provide original examples for a safe command, transformation, denied capability, crash, and timeout.\n- Fail malformed, duplicate, unsupported, or incompatible manifests with actionable errors.\n\n### Out of scope\n\n- Vendor SDK headers/binaries, binary compatibility, unsafe in-process native loading, or undocumented API promises.\n\n## Acceptance Criteria\n\n- [ ] `M3-PLUGIN-SDK-1`: valid versioned manifests round-trip and malformed/duplicate/unsupported/incompatible cases are rejected deterministically.\n- [ ] `M3-PLUGIN-SDK-2`: every declared capability has typed allow/deny behavior and denial has no side effects.\n- [ ] `M3-PLUGIN-SDK-3`: pinned SDK examples compile and run against the released public surface from a clean checkout.\n- [ ] `M3-PLUGIN-SDK-4`: API review records semantic-versioning, deprecation, minimum host version, and migration policy with human approval.\n- [ ] `M3-PLUGIN-SDK-5`: original author docs and API docs contain no proprietary material or private data.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Public API churn can break plugins: pin versions and review compatibility policy.\n- Overbroad capability types can grant excess access: require allow/deny tests and least-privilege review.\n- Rollback preserves the prior compatible SDK or disables incompatible plugins safely.\n\n## References\n\n- Issue: `M3-PLUGIN-SDK`; dependencies: M3-PLUGIN-DESIGN.\n- Capability ID: `PLUGIN-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-20`; `PLUGIN-1`; accepted `M3-PLUGIN-DESIGN` artifact.\n"
+  },
+  {
+    "key": "M3-PLUGIN-HOST",
+    "title": "Implement out-of-process plugin discovery and lifecycle management",
+    "type": "feature",
+    "areas": [
+      "plugins",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-1"
+    ],
+    "dependencies": [
+      "M3-PLUGIN-DESIGN",
+      "M3-PLUGIN-SDK"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "public-api",
+      "human-review"
+    ],
+    "labels": [
+      "type: feature",
+      "area: plugins",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-PLUGIN-HOST -->\n\n## Summary\n\nThe host must discover, load, enable, disable, upgrade, remove, and recover plugins without allowing plugin failure to corrupt editor state.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-1`.\n- Dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, public-api, human-review.\n\n## Scope\n\n### In scope\n\n- Implement confined discovery and version checks using the accepted manifest/SDK.\n- Manage process startup, enable, disable, unload, stale-process cleanup, and repeated/cancelled installs.\n- Route accepted document transactions through core revision checks and preserve host state on failure.\n- Provide supported disable/recovery controls that work when plugin UI is unresponsive.\n\n### Out of scope\n\n- Privileged installation by default, in-process vendor DLL loading, or silent incompatible upgrades.\n- Host document access outside validated transactions.\n\n## Acceptance Criteria\n\n- [ ] `M3-PLUGIN-HOST-1`: load/enable/disable/unload tests preserve host document bytes and editor state except accepted transactions.\n- [ ] `M3-PLUGIN-HOST-2`: incompatible upgrades, stale processes, repeated install, cancelled install, and removal cleanup pass; failed updates preserve the last working plugin or disable safely.\n- [ ] `M3-PLUGIN-HOST-3`: stale, invalid, oversized, or conflicting transactions are rejected atomically.\n- [ ] `M3-PLUGIN-HOST-4`: recovery controls work on Windows, Linux, and macOS without developer tools.\n- [ ] `M3-PLUGIN-HOST-5`: diagnostics identify plugin/failure without secrets, private paths, or document contents.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Lifecycle races can leave stale processes or partial installs: use explicit state machines and cleanup tests.\n- Recovery controls may be inaccessible during UI failure: provide a supported host-level path.\n- Rollback disables/removes only application-owned plugin state and preserves user documents.\n\n## References\n\n- Issue: `M3-PLUGIN-HOST`; dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK.\n- Capability ID: `PLUGIN-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:33` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-20`; `PLUGIN-1`; accepted `M3-PLUGIN-DESIGN` artifact.\n"
+  },
+  {
+    "key": "M3-PLUGIN-SANDBOX",
+    "title": "Implement plugin capability enforcement, isolation, and resource limits",
+    "type": "security",
+    "areas": [
+      "plugins",
+      "platform"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "M3-PLUGIN-DESIGN",
+      "M3-PLUGIN-SDK"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "security",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: security",
+      "area: plugins",
+      "area: platform",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:34",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-PLUGIN-SANDBOX -->\n\n## Summary\n\nM3 safety depends on containing malicious or failing plugins through process isolation, least capabilities, bounded IPC/resources, and deterministic termination.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:34`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-2`.\n- Dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, security, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Enforce every declared capability with allow/deny tests and no side effects on denial.\n- Implement bounded message sizes, queues, memory, execution time, and the documented watchdog default of 5 seconds after timeout detection.\n- Contain crashes, panics, exits, malformed/oversized messages, permission escalation, and undeclared file/native access.\n- Keep host input/scrolling responsive and preserve accepted host edits during plugin failure.\n\n### Out of scope\n\n- Claiming a sandbox is secure from documentation alone or leaving unresolved privilege-escalation findings.\n- Unrestricted host document, secret, filesystem, or protection access.\n\n## Acceptance Criteria\n\n- [ ] `M3-PLUGIN-SANDBOX-1`: every capability passes allow and deny tests on Windows, Linux, and macOS; denial has no side effects.\n- [ ] `M3-PLUGIN-SANDBOX-2`: crash, panic, exit, malformed IPC, oversized message, and escalation fixtures are contained without host document corruption.\n- [ ] `M3-PLUGIN-SANDBOX-3`: unresponsive plugins are terminated within 5 seconds after timeout detection and the host remains usable.\n- [ ] `M3-PLUGIN-SANDBOX-4`: memory/queue/message limits reject or terminate the plugin without losing accepted host edits.\n- [ ] `M3-PLUGIN-SANDBOX-5`: malicious fixtures cannot access undeclared files/secrets, alter protections, or execute undeclared native operations.\n- [ ] `M3-PLUGIN-SANDBOX-6`: automated responsiveness timing and independent security review are recorded with fixture/threshold conditions.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Sandbox escapes can expose user data: require adversarial tests and independent security review.\n- Resource exhaustion can still starve the host: enforce limits and responsiveness tests.\n- Rollback disables plugin loading or affected capabilities without altering user documents.\n\n## References\n\n- Issue: `M3-PLUGIN-SANDBOX`; dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK.\n- Capability ID: `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md; docs/compatibility/matrix.csv:34` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-21`; `PLUGIN-2`; accepted `M3-PLUGIN-DESIGN` artifact.\n"
+  },
+  {
+    "key": "M3-PLUGIN-TESTKIT",
+    "title": "Deliver deterministic plugin test kit, fuzz corpus, examples, and author docs",
+    "type": "chore",
+    "areas": [
+      "plugins",
+      "automation"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-1",
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "M3-PLUGIN-SDK",
+      "M3-PLUGIN-HOST",
+      "M3-PLUGIN-SANDBOX"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "human-review"
+    ],
+    "labels": [
+      "type: chore",
+      "area: plugins",
+      "area: automation",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-PLUGIN-TESTKIT -->\n\n## Summary\n\nA clean checkout must build the host/SDK and run original examples plus deterministic safety tests so plugin claims are reproducible.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-1`, `PLUGIN-2`.\n- Dependencies: M3-PLUGIN-SDK, M3-PLUGIN-HOST, M3-PLUGIN-SANDBOX. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, human-review.\n\n## Scope\n\n### In scope\n\n- Provide a pinned test kit for manifest, lifecycle, capability, transaction, crash, timeout, and recovery tests.\n- Add fuzz/property corpora for manifest and IPC parsing with recorded seeds, versions, iterations, duration, and failures.\n- Ensure at least two original example plugins cover safe command, transformation, denial, crash, and timeout behavior.\n- Write original author docs for manifest fields, capabilities, lifecycle, errors, testing, compatibility, and removal.\n\n### Out of scope\n\n- Proprietary fixtures/modules, unpinned dependencies, or documentation-only safety claims.\n- Network-dependent tests required for the default deterministic kit.\n\n## Acceptance Criteria\n\n- [ ] `M3-PLUGIN-TESTKIT-1`: a clean pinned checkout builds SDK, test kit, host, and at least two original example plugins.\n- [ ] `M3-PLUGIN-TESTKIT-2`: deterministic integration tests cover safe command, transformation, denial, crash, timeout, upgrade, and removal.\n- [ ] `M3-PLUGIN-TESTKIT-3`: fuzz/property runs record tool version, seed corpus, iterations, duration, and failures; each crash/timeout links a regression.\n- [ ] `M3-PLUGIN-TESTKIT-4`: author docs and local links validate and contain original prose only.\n- [ ] `M3-PLUGIN-TESTKIT-5`: Windows, Linux, and macOS results are recorded independently with skips/not-run explicit.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Flaky or non-hermetic tests can false-green safety gates: pin inputs and record seeds/conditions.\n- Fixtures may leak private data: use synthetic original data and sanitized logs.\n- Rollback reverts test-kit changes without disabling host safety controls or deleting plugin user data.\n\n## References\n\n- Issue: `M3-PLUGIN-TESTKIT`; dependencies: M3-PLUGIN-SDK, M3-PLUGIN-HOST, M3-PLUGIN-SANDBOX.\n- Capability ID: `PLUGIN-1`, `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-REF-20`; `SRC-REF-21`; `PLUGIN-1`, `PLUGIN-2`.\n"
+  },
+  {
+    "key": "M3-GATE",
+    "title": "Review plugin containment evidence and record the human M3 decision",
+    "type": "chore",
+    "areas": [
+      "automation",
+      "plugins"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M3 — Plugin Ecosystem & Hardening",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-1",
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "M3-PLUGIN-DESIGN",
+      "M3-PLUGIN-SDK",
+      "M3-PLUGIN-HOST",
+      "M3-PLUGIN-SANDBOX",
+      "M3-PLUGIN-TESTKIT"
+    ],
+    "sensitive_areas": [
+      "plugins",
+      "security",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: plugins",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M3-plugin-ecosystem.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M3-GATE -->\n\n## Summary\n\nM3 cannot pass until capability denial, isolation, lifecycle, SDK, recovery, and platform evidence is independently reviewed and a human accepts residual risk.\n\n## Context\n\n- Source references: `docs/milestones/M3-plugin-ecosystem.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-1`, `PLUGIN-2`.\n- Dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK, M3-PLUGIN-HOST, M3-PLUGIN-SANDBOX, M3-PLUGIN-TESTKIT. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: plugins, security, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Collect per-capability/per-platform lifecycle, denial, malicious-input, resource-limit, and document-integrity evidence.\n- Verify clean-checkout examples, author docs, fuzz records, and recovery procedures.\n- Confirm no open P0, required P1 completion, and no unresolved isolation or privilege-escalation finding.\n- Record human approval/rejection, residual risks, supported platforms, and recovery ownership.\n\n### Out of scope\n\n- Self-approval, partial-platform green claims, or accepting unresolved high-risk findings without explicit human decision.\n- Changing timeout/resource thresholds without reviewed evidence.\n\n## Acceptance Criteria\n\n- [ ] `M3-GATE-1`: every in-scope capability has reviewed passing Windows/Linux/macOS evidence.\n- [ ] `M3-GATE-2`: all capability allow/deny, crash, panic, timeout, malformed IPC, resource exhaustion, stale transaction, upgrade, and removal tests pass without host corruption.\n- [ ] `M3-GATE-3`: at least two original examples build/run from a clean checkout and docs/test-kit evidence validates.\n- [ ] `M3-GATE-4`: no open P0 or required P1 remains and no unresolved isolation/privilege-escalation finding remains.\n- [ ] `M3-GATE-5`: independent security review and human milestone decision link residual risks, platforms, and recovery procedures.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Aggregation can conceal platform or capability gaps: require a complete evidence matrix.\n- Residual plugin risk affects user trust: document ownership and recovery explicitly.\n- Rollback reopens the gate and affected capabilities without deleting authoritative evidence or user documents.\n\n## References\n\n- Issue: `M3-GATE`; dependencies: M3-PLUGIN-DESIGN, M3-PLUGIN-SDK, M3-PLUGIN-HOST, M3-PLUGIN-SANDBOX, M3-PLUGIN-TESTKIT.\n- Capability ID: `PLUGIN-1`, `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M3-plugin-ecosystem.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M3-plugin-ecosystem.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `PLUGIN-1`, `PLUGIN-2`; M3 specification exit gate.\n"
+  },
+  {
+    "key": "M4-ARTIFACT-EVIDENCE",
+    "title": "Independently validate artifact provenance, SBOM, licenses, checksums, and release evidence",
+    "type": "chore",
+    "areas": [
+      "store",
+      "platform",
+      "automation"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-1",
+      "PLATFORM-2",
+      "PLATFORM-3"
+    ],
+    "dependencies": [
+      "#10",
+      "M3-GATE"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "supply-chain",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: store",
+      "area: platform",
+      "area: automation",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38-40",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-ARTIFACT-EVIDENCE -->\n\n## Summary\n\n#10/GOV-6 owns generation of per-platform release artifacts, checksums, license inventories, and manifests; this issue independently validates those generated outputs and their evidence without duplicating release automation.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38-40`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`.\n- Dependencies: #10, M3-GATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, supply-chain, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Independently validate #10/GOV-6-generated build records for commit, toolchain, lockfile, command, runner, filename, and test links.\n- Verify generated SBOM and license/dependency inventories against shipped artifacts; resolve prohibited or unreviewed dependencies before release.\n- Independently verify generated SHA-256 checksums after download/staging and validate applicable signing/notarization evidence.\n- Review reproducibility differences and confirm artifacts/logs/records contain no secrets or private data.\n\n### Out of scope\n\n- Duplicating #10/GOV-6 artifact, checksum, license-inventory, manifest, or release-workflow generation.\n- Claiming Store approval or claiming unverified GitHub SHA-256/`gh` support.\n- Publishing artifacts from failed or untested platform commits.\n\n## Acceptance Criteria\n\n- [ ] `M4-ARTIFACT-EVIDENCE-1`: every #10/GOV-6-generated artifact independently maps to an authorized commit and that platform’s passing required checks.\n- [ ] `M4-ARTIFACT-EVIDENCE-2`: generated build records contain all required provenance fields and link sanitized test evidence.\n- [ ] `M4-ARTIFACT-EVIDENCE-3`: generated SHA-256 checksums independently verify after download/staging and applicable signatures/notarization are validated or explicitly not run.\n- [ ] `M4-ARTIFACT-EVIDENCE-4`: generated SBOM/license inventory independently matches shipped dependencies and prohibited/unreviewed items block release.\n- [ ] `M4-ARTIFACT-EVIDENCE-5`: independent secrets/privacy and reproducibility-difference reviews pass with human approval.\n- [ ] `M4-ARTIFACT-EVIDENCE-6`: ownership review confirms #10/GOV-6 retains generation/workflow responsibility and this issue retains validation/evidence responsibility.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Supply-chain or signing failures can ship compromised artifacts: block release on missing evidence.\n- Checksums alone do not prove authenticity: record platform signing/notarization separately.\n- Rollback withdraws affected artifacts/manifests without deleting user documents or audit evidence.\n\n## References\n\n- Issue: `M4-ARTIFACT-EVIDENCE`; dependencies: #10, M3-GATE.\n- Capability ID: `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38-40` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-TECH-3`; `SRC-TECH-4`; `SRC-TECH-5`; `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`; related `#10`.\n"
+  },
+  {
+    "key": "M4-WINDOWS-CHANNEL",
+    "title": "Package and verify the Windows MSIX channel end to end",
+    "type": "feature",
+    "areas": [
+      "store",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-1"
+    ],
+    "dependencies": [
+      "#10",
+      "M4-ARTIFACT-EVIDENCE"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "file-io",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-WINDOWS-CHANNEL -->\n\n## Summary\n\nWindows needs a clean MSIX installation/update/uninstall record for the exact tested candidate; Store submission and approval remain separate external gates.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-1`.\n- Dependencies: #10, M4-ARTIFACT-EVIDENCE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, file-io, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Define the MSIX package identity, file associations or explicit exclusions, and channel installation docs.\n- On a clean Windows 11 VM/profile, install and run open/edit/save/undo/redo/close/reopen plus representative M2 and M3 plugin disable smoke tests.\n- Test prior-candidate update, interrupted download/install, failed verification, insufficient permission, cancellation, rollback/recovery, uninstall, and reinstall.\n- Record signing results when authorized and preserve user documents/settings according to policy.\n\n### Out of scope\n\n- Duplicating #10 generic release automation, Store submission/approval, or unrun signing claims.\n- Developer-only setup or deletion of user documents during update/rollback.\n\n## Acceptance Criteria\n\n- [ ] `M4-WINDOWS-CHANNEL-1`: clean MSIX install and core workflow pass on a recorded Windows 11 build/architecture with artifact hash.\n- [ ] `M4-WINDOWS-CHANNEL-2`: installed-artifact M2 workflow and M3 plugin load/disable smoke tests pass.\n- [ ] `M4-WINDOWS-CHANNEL-3`: failed/interrupted/cancelled updates preserve a usable prior installation and user documents.\n- [ ] `M4-WINDOWS-CHANNEL-4`: rollback/recovery, uninstall, reinstall, file association/picker, keyboard/focus/high-contrast/DPI, and screen-reader results are recorded with explicit skips.\n- [ ] `M4-WINDOWS-CHANNEL-5`: signing and Store status are reported separately; no external approval is inferred.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Package identity or update metadata errors can strand users: test recovery without developer tools.\n- Signing credentials are sensitive: use authorized external secret handling and never commit material.\n- Rollback restores the prior package through the documented channel while preserving user documents.\n\n## References\n\n- Issue: `M4-WINDOWS-CHANNEL`; dependencies: #10, M4-ARTIFACT-EVIDENCE.\n- Capability ID: `PLATFORM-1`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:38` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-TECH-3`; `PLATFORM-1`; related `#10`.\n"
+  },
+  {
+    "key": "M4-LINUX-APPIMAGE",
+    "title": "Package and verify the Linux AppImage channel end to end",
+    "type": "feature",
+    "areas": [
+      "store",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-2"
+    ],
+    "dependencies": [
+      "#10",
+      "M4-ARTIFACT-EVIDENCE"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "file-io",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-LINUX-APPIMAGE -->\n\n## Summary\n\nAppImage needs isolated clean-install, workflow, update/recovery, and removal evidence without implying strict Snap confinement.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-2`.\n- Dependencies: #10, M4-ARTIFACT-EVIDENCE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, file-io, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Define AppImage artifact layout, desktop integration, and channel installation/update docs.\n- On clean supported Linux profiles, install and run core, representative M2, and M3 plugin load/disable workflows.\n- Test update replacement, interrupted/failed verification, cancellation, recovery, uninstall, and reinstall while preserving user data.\n- Record GNOME/KDE, X11/Wayland, keyboard/focus/high-contrast/DPI, and screen-reader evidence or explicit skips.\n\n### Out of scope\n\n- Snap confinement claims, Store approval, or support for untested distributions/architectures.\n- Developer-only runtime dependencies hidden from users.\n\n## Acceptance Criteria\n\n- [ ] `M4-LINUX-APPIMAGE-1`: clean AppImage install and core workflow pass with OS/build/architecture/artifact hash recorded.\n- [ ] `M4-LINUX-APPIMAGE-2`: installed-artifact M2 workflow and M3 plugin load/disable smoke tests pass.\n- [ ] `M4-LINUX-APPIMAGE-3`: failed/interrupted/cancelled updates and recovery preserve user documents and a usable installation.\n- [ ] `M4-LINUX-APPIMAGE-4`: uninstall/reinstall and documented user-data policy pass; host UI/accessibility evidence is explicit.\n- [ ] `M4-LINUX-APPIMAGE-5`: release notes distinguish AppImage results from Snap confinement and unrun platforms.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Desktop integration differences can break launch/file pickers: test clean profiles and document exclusions.\n- Update replacement can lose user data: stage/verify and preserve application-external state.\n- Rollback reinstalls the prior AppImage without deleting user documents.\n\n## References\n\n- Issue: `M4-LINUX-APPIMAGE`; dependencies: #10, M4-ARTIFACT-EVIDENCE.\n- Capability ID: `PLATFORM-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-TECH-4`; `PLATFORM-2`; related `#10`.\n"
+  },
+  {
+    "key": "M4-LINUX-SNAP",
+    "title": "Package and verify strict Snap confinement and channel recovery",
+    "type": "feature",
+    "areas": [
+      "store",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-2"
+    ],
+    "dependencies": [
+      "#10",
+      "M4-ARTIFACT-EVIDENCE"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "security",
+      "file-io",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-LINUX-SNAP -->\n\n## Summary\n\nSnap requires separate proof of strict confinement, scoped user-selected file access, confined storage, external-tool restrictions, and recoverable updates.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-2`.\n- Dependencies: #10, M4-ARTIFACT-EVIDENCE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, security, file-io, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Define Snap plugs, confinement, storage, desktop integration, and channel docs.\n- On a clean supported Linux profile, install and run core, representative M2, and M3 plugin load/disable workflows under strict confinement.\n- Test denied access, user-selected files, external-tool restrictions, update/rollback/recovery, refresh failure, uninstall, and reinstall.\n- Verify plugin processes and recovery storage remain within granted confinement.\n\n### Out of scope\n\n- Classic confinement as a silent workaround, AppImage results substituted for Snap evidence, or unrun Store approval claims.\n- Undeclared filesystem/network/process access.\n\n## Acceptance Criteria\n\n- [ ] `M4-LINUX-SNAP-1`: strict-confinement install and core workflow pass with OS/build/architecture/artifact hash recorded.\n- [ ] `M4-LINUX-SNAP-2`: user-selected file access works while denied paths/external tools fail safely without data loss.\n- [ ] `M4-LINUX-SNAP-3`: installed-artifact M2 workflow and M3 plugin load/disable smoke tests pass under confinement.\n- [ ] `M4-LINUX-SNAP-4`: interrupted/failed refresh, rollback/recovery, uninstall, and reinstall preserve user documents and explain lost channel access.\n- [ ] `M4-LINUX-SNAP-5`: confinement review and platform evidence record every denied capability and explicit skip/not-run result.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Overbroad plugs can violate the security promise: use least privilege and denial tests.\n- Confined storage/recovery can lose data: document migration/preservation and test failure paths.\n- Rollback uses the supported Snap revision mechanism without deleting user documents.\n\n## References\n\n- Issue: `M4-LINUX-SNAP`; dependencies: #10, M4-ARTIFACT-EVIDENCE.\n- Capability ID: `PLATFORM-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:39` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-TECH-4`; `PLATFORM-2`; related `#10`.\n"
+  },
+  {
+    "key": "M4-MACOS-CHANNEL",
+    "title": "Package and verify the sandboxed macOS app channel end to end",
+    "type": "feature",
+    "areas": [
+      "store",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-3"
+    ],
+    "dependencies": [
+      "#10",
+      "M4-ARTIFACT-EVIDENCE"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "security",
+      "file-io",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: feature",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:40",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-MACOS-CHANNEL -->\n\n## Summary\n\nmacOS needs a sandboxed app bundle with scoped file access, clean installation/update/recovery evidence, and separately verified signing/notarization when authorized.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:40`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-3`.\n- Dependencies: #10, M4-ARTIFACT-EVIDENCE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, security, file-io, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Define app bundle identity, sandbox entitlements, scoped access, recovery storage, and channel docs.\n- On a clean supported macOS profile, install and run core, representative M2, and M3 plugin load/disable workflows.\n- Test update, interrupted/failed verification, cancellation, rollback/recovery, relocation where supported, uninstall, and reinstall.\n- Record signing/notarization only when authorized and verify keyboard/focus/high-contrast/DPI/VoiceOver behavior.\n\n### Out of scope\n\n- Store approval, unnotarized support claims, or bypassing scoped access/sandbox for convenience.\n- Developer-only setup or unsupported relocation claims.\n\n## Acceptance Criteria\n\n- [ ] `M4-MACOS-CHANNEL-1`: clean sandboxed app install and core workflow pass with macOS build/architecture/artifact hash recorded.\n- [ ] `M4-MACOS-CHANNEL-2`: scoped file access and sandboxed recovery storage preserve documents and deny undeclared access safely.\n- [ ] `M4-MACOS-CHANNEL-3`: installed-artifact M2 workflow and M3 plugin load/disable smoke tests pass.\n- [ ] `M4-MACOS-CHANNEL-4`: failed/interrupted/cancelled updates, rollback/recovery, uninstall, reinstall, and relocation behavior are recorded.\n- [ ] `M4-MACOS-CHANNEL-5`: signing/notarization and VoiceOver results are verified or explicitly skipped/not run; no Store approval is inferred.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Sandbox/entitlement mistakes can block file access or expose data: test allow/deny and recovery paths.\n- Signing/notarization credentials are sensitive: use authorized external handling and never commit material.\n- Rollback restores a compatible signed app when available while preserving user documents and scoped state.\n\n## References\n\n- Issue: `M4-MACOS-CHANNEL`; dependencies: #10, M4-ARTIFACT-EVIDENCE.\n- Capability ID: `PLATFORM-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md; docs/compatibility/matrix.csv:40` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `SRC-TECH-5`; `PLATFORM-3`; related `#10`.\n"
+  },
+  {
+    "key": "M4-GATE",
+    "title": "Review distribution evidence and record the human M4 supported-channel decision",
+    "type": "chore",
+    "areas": [
+      "automation",
+      "store",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M4 — Cross-Platform Distribution",
+    "state": "open",
+    "capability_ids": [
+      "PLATFORM-1",
+      "PLATFORM-2",
+      "PLATFORM-3"
+    ],
+    "dependencies": [
+      "M4-ARTIFACT-EVIDENCE",
+      "M4-WINDOWS-CHANNEL",
+      "M4-LINUX-APPIMAGE",
+      "M4-LINUX-SNAP",
+      "M4-MACOS-CHANNEL"
+    ],
+    "sensitive_areas": [
+      "packaging",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: store",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M4-distribution.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M4-GATE -->\n\n## Summary\n\nM4 can pass only for channels with complete installed-artifact, integrity, update/recovery, confinement, accessibility, and human-reviewed evidence.\n\n## Context\n\n- Source references: `docs/milestones/M4-distribution.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`.\n- Dependencies: M4-ARTIFACT-EVIDENCE, M4-WINDOWS-CHANNEL, M4-LINUX-APPIMAGE, M4-LINUX-SNAP, M4-MACOS-CHANNEL. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: packaging, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Collect per-channel clean install, core/M2/M3 workflow, update, failure, rollback/recovery, uninstall, and accessibility records.\n- Reconcile provenance, checksums, SBOM/licenses, signing/notarization, release notes, and supported-platform matrix.\n- Confirm no open P0 or required P1 remains and every excluded channel has a human-approved scope revision.\n- Record human approval/rejection without inferring external Store approval.\n\n### Out of scope\n\n- All-platform green claims from partial results or release-note claims unsupported by exact-candidate evidence.\n- Changing supported channels or acceptance scope without approval.\n\n## Acceptance Criteria\n\n- [ ] `M4-GATE-1`: every supported channel has reviewed clean install, open/edit/save/reopen, update, rollback/recovery, and uninstall evidence.\n- [ ] `M4-GATE-2`: provenance, SHA-256, SBOM/license, and applicable signing/notarization records match the candidate artifacts.\n- [ ] `M4-GATE-3`: interrupted/failed updates preserve documents and leave a recoverable installation.\n- [ ] `M4-GATE-4`: confinement/scoped-access and accessibility results are explicit; unavailable checks are not passes.\n- [ ] `M4-GATE-5`: no open P0 or required P1 remains and a human approves release notes and supported-platform scope.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Evidence aggregation can overstate support: require per-channel candidate/hash records.\n- External approvals are outside project control: report them as separate pending/approved facts only with evidence.\n- Rollback withdraws unsupported channel claims and affected artifacts without deleting user data or audit history.\n\n## References\n\n- Issue: `M4-GATE`; dependencies: M4-ARTIFACT-EVIDENCE, M4-WINDOWS-CHANNEL, M4-LINUX-APPIMAGE, M4-LINUX-SNAP, M4-MACOS-CHANNEL.\n- Capability ID: `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M4-distribution.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M4-distribution.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `PLATFORM-1`, `PLATFORM-2`, `PLATFORM-3`; M4 specification exit gate.\n"
+  },
+  {
+    "key": "M5-RELEASE-CANDIDATE",
+    "title": "Freeze the exact release candidate and certification evidence manifest",
+    "type": "chore",
+    "areas": [
+      "automation",
+      "store",
+      "platform"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M5 — Compatibility Certification & 1.0",
+    "state": "open",
+    "capability_ids": [],
+    "dependencies": [
+      "#2",
+      "M2-GATE",
+      "M3-GATE",
+      "M4-GATE"
+    ],
+    "sensitive_areas": [
+      "release",
+      "packaging",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: store",
+      "area: platform",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M5-certification.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M5-RELEASE-CANDIDATE -->\n\n## Summary\n\nM5 must evaluate one immutable authorized commit and its exact artifacts; no release candidate currently exists and none is implied by this issue.\n\n## Context\n\n- Source references: `docs/milestones/M5-certification.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: None; governance/evidence issue.\n- Dependencies: #2, M2-GATE, M3-GATE, M4-GATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: release, packaging, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Have the human release owner select an authorized candidate commit after M1-M4 entry evidence is reviewed.\n- Record pinned toolchain/lockfile, platform checks, artifact filenames/hashes, signatures/notarization, build provenance, and supported scope.\n- Create an evidence manifest linking every required M1-M4 issue/test/platform result to that exact candidate.\n- Reject mixed-commit evidence, missing artifacts, failed/skipped/not-run required platforms, and unapproved threshold changes.\n\n### Out of scope\n\n- Choosing or publishing a release version without authorization, rebuilding a different candidate for certification, or substituting vendor results.\n- Inferring human approval from green automation.\n\n## Acceptance Criteria\n\n- [ ] `M5-RELEASE-CANDIDATE-1`: a human release owner records the exact candidate commit and authorized certification scope.\n- [ ] `M5-RELEASE-CANDIDATE-2`: the evidence manifest maps each required gate to candidate-specific test links, platform results, and artifact SHA-256 values.\n- [ ] `M5-RELEASE-CANDIDATE-3`: toolchain, lockfile, provenance, SBOM/licenses, and applicable signatures/notarization match shipped artifacts.\n- [ ] `M5-RELEASE-CANDIDATE-4`: any failed/skipped/not-run required check or platform blocks certification and is listed explicitly.\n- [ ] `M5-RELEASE-CANDIDATE-5`: no artifact, log, manifest, or release note contains secrets/private data.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Candidate drift invalidates evidence: bind every result to commit/hash and reject mixed evidence.\n- Premature versioning can imply release authorization: keep publication separate and human-controlled.\n- Rollback discards the candidate manifest and selects a new authorized commit; user documents are untouched.\n\n## References\n\n- Issue: `M5-RELEASE-CANDIDATE`; dependencies: #2, M2-GATE, M3-GATE, M4-GATE.\n- Capability ID: None; governance/evidence issue.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M5-certification.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M5-certification.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- M1-M4 milestone specifications and accepted gate issues; no capability ID is invented for release governance.\n"
+  },
+  {
+    "key": "M5-BEHAVIOR-PERFORMANCE",
+    "title": "Re-run M1, M2, and M3 behavior and performance gates on the exact candidate",
+    "type": "chore",
+    "areas": [
+      "core",
+      "large-file",
+      "ui",
+      "plugins",
+      "platform"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M5 — Compatibility Certification & 1.0",
+    "state": "open",
+    "capability_ids": [
+      "CORE-1",
+      "CORE-2",
+      "CORE-3",
+      "CORE-4",
+      "CORE-5",
+      "LF-1",
+      "LF-2",
+      "LF-3",
+      "LF-4",
+      "LF-5",
+      "ENC-1",
+      "ENC-2",
+      "CSV-1",
+      "CSV-2",
+      "CSV-3",
+      "CSV-4",
+      "CSV-5",
+      "ENC-3",
+      "FIND-1",
+      "FIND-2",
+      "FIND-3",
+      "COMPARE-1",
+      "WORKSPACE-1",
+      "WORKSPACE-2",
+      "UI-1",
+      "UI-2",
+      "UI-3",
+      "UI-4",
+      "UI-5",
+      "KEY-1",
+      "KEY-2",
+      "KEY-3",
+      "MACRO-1",
+      "PLUGIN-1",
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "M5-RELEASE-CANDIDATE"
+    ],
+    "sensitive_areas": [
+      "benchmark",
+      "file-io",
+      "plugins",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: core",
+      "area: large-file",
+      "area: ui",
+      "area: plugins",
+      "area: platform",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M5-certification.md; docs/compatibility/matrix.csv",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M5-BEHAVIOR-PERFORMANCE -->\n\n## Summary\n\nCertification requires fresh M1-M3 measurements and workflow evidence from the exact candidate on Windows, Linux, and macOS, not reused development-build claims.\n\n## Context\n\n- Source references: `docs/milestones/M5-certification.md; docs/compatibility/matrix.csv`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `CORE-1`, `CORE-2`, `CORE-3`, `CORE-4`, `CORE-5`, `LF-1`, `LF-2`, `LF-3`, `LF-4`, `LF-5`, `ENC-1`, `ENC-2`, `CSV-1`, `CSV-2`, `CSV-3`, `CSV-4`, `CSV-5`, `ENC-3`, `FIND-1`, `FIND-2`, `FIND-3`, `COMPARE-1`, `WORKSPACE-1`, `WORKSPACE-2`, `UI-1`, `UI-2`, `UI-3`, `UI-4`, `UI-5`, `KEY-1`, `KEY-2`, `KEY-3`, `MACRO-1`, `PLUGIN-1`, `PLUGIN-2`.\n- Dependencies: M5-RELEASE-CANDIDATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: benchmark, file-io, plugins, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Re-run the exactly 1,000,000,000-byte valid UTF-8 fixture and documented performance budgets under recorded reference conditions.\n- Re-run ENC-1 codec round-trip fixtures for UTF-7, UTF-8, UTF-16LE, UTF-16BE, and the approved Windows code-page set, plus ENC-2 BOM and LF/CRLF preservation cases.\n- Re-run representative M2 workflows and M3 malicious/crash/timeout/capability-denial suites on all three platforms.\n- Re-run failure, cancellation, external-change, atomic-save, undo/redo, selection/anchor, and original-file preservation paths.\n- Record hardware, build profile, cache state, sample count, commands, fixture/hash, and exclusions for every performance claim.\n\n### Out of scope\n\n- Changing thresholds without prior human approval, substituting vendor measurements, or counting skipped platforms as passes.\n- Whole-document materialization to simplify certification.\n\n## Acceptance Criteria\n\n- [ ] `M5-BEHAVIOR-PERFORMANCE-1`: exact 1,000,000,000-byte valid UTF-8 fixture hash and all M1 budgets are measured on the candidate.\n- [ ] `M5-BEHAVIOR-PERFORMANCE-2`: first viewport <=3 s, warm scrolling p95 <=100 ms, document-owned heap <128 MiB, and RSS growth <256 MiB pass under documented conditions.\n- [ ] `M5-BEHAVIOR-PERFORMANCE-3`: representative M2 workflows and full M3 malicious/crash/timeout/denial suites pass on Windows, Linux, and macOS.\n- [ ] `M5-BEHAVIOR-PERFORMANCE-4`: UTF-8 boundary, newline, selection/anchor, undo, cancellation, external-change, and atomic-save failure tests preserve originals/accepted edits.\n- [ ] `M5-BEHAVIOR-PERFORMANCE-5`: ENC-1 codec round-trip fixtures and ENC-2 BOM/LF/CRLF preservation cases pass on the exact candidate, including no-edit save byte preservation.\n- [ ] `M5-BEHAVIOR-PERFORMANCE-6`: benchmark conditions and any approved threshold changes are linked; partial platform results block certification.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Performance regressions can hide data-safety issues: pair timing with correctness and memory instrumentation.\n- Platform variance can invalidate comparisons: publish conditions and avoid cross-host direct comparisons.\n- Rollback rejects the candidate; no automatic source/document rewrite or threshold relaxation is allowed.\n\n## References\n\n- Issue: `M5-BEHAVIOR-PERFORMANCE`; dependencies: M5-RELEASE-CANDIDATE.\n- Capability ID: `CORE-1`, `CORE-2`, `CORE-3`, `CORE-4`, `CORE-5`, `LF-1`, `LF-2`, `LF-3`, `LF-4`, `LF-5`, `ENC-1`, `ENC-2`, `CSV-1`, `CSV-2`, `CSV-3`, `CSV-4`, `CSV-5`, `ENC-3`, `FIND-1`, `FIND-2`, `FIND-3`, `COMPARE-1`, `WORKSPACE-1`, `WORKSPACE-2`, `UI-1`, `UI-2`, `UI-3`, `UI-4`, `UI-5`, `KEY-1`, `KEY-2`, `KEY-3`, `MACRO-1`, `PLUGIN-1`, `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M5-certification.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M5-certification.md; docs/compatibility/matrix.csv` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `CORE-1` through `CORE-5`; `LF-1` through `LF-5`; `ENC-1`, `ENC-2`; all M2/M3 capability rows; M1-M3 gate specifications.\n"
+  },
+  {
+    "key": "M5-SECURITY-SUPPLY-CHAIN",
+    "title": "Audit candidate security, privacy, licensing, and supply-chain evidence",
+    "type": "security",
+    "areas": [
+      "plugins",
+      "platform",
+      "automation"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M5 — Compatibility Certification & 1.0",
+    "state": "open",
+    "capability_ids": [
+      "PLUGIN-2"
+    ],
+    "dependencies": [
+      "M5-RELEASE-CANDIDATE",
+      "M3-GATE",
+      "M4-ARTIFACT-EVIDENCE"
+    ],
+    "sensitive_areas": [
+      "security",
+      "supply-chain",
+      "plugins",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: security",
+      "area: plugins",
+      "area: platform",
+      "area: automation",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M5-certification.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M5-SECURITY-SUPPLY-CHAIN -->\n\n## Summary\n\nThe exact candidate needs an independent security/privacy/supply-chain audit with no unremediated critical/high vulnerability, secret exposure, or unresolved plugin escape.\n\n## Context\n\n- Source references: `docs/milestones/M5-certification.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `PLUGIN-2`.\n- Dependencies: M5-RELEASE-CANDIDATE, M3-GATE, M4-ARTIFACT-EVIDENCE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: security, supply-chain, plugins, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Audit shipped source, dependencies, artifacts, logs, release notes, SBOM/licenses, and pinned toolchain against the candidate manifest.\n- Verify zero open P0 in the release-candidate milestone and no known unremediated critical/high vulnerability in shipped components.\n- Reconfirm plugin capability denial, isolation, stale-transaction handling, and recovery with no unresolved privilege-escalation or corruption finding.\n- Record lower-severity accepted risks with owner, rationale, mitigation, and human approval; handle advisories privately.\n\n### Out of scope\n\n- Public disclosure of sensitive vulnerability details, self-approval, or accepting critical/high risk without remediation.\n- Claiming a clean scan proves absence of all vulnerabilities.\n\n## Acceptance Criteria\n\n- [ ] `M5-SECURITY-SUPPLY-CHAIN-1`: candidate-matched SBOM/license inventory, lockfile, toolchain, and checksums pass review.\n- [ ] `M5-SECURITY-SUPPLY-CHAIN-2`: zero open P0 and no known unremediated critical/high vulnerability remains in shipped components.\n- [ ] `M5-SECURITY-SUPPLY-CHAIN-3`: plugin denial/isolation tests pass with no unresolved escape, privilege-escalation, or host-document corruption finding.\n- [ ] `M5-SECURITY-SUPPLY-CHAIN-4`: secrets/privacy scans cover source, artifacts, logs, and release notes with no credentials, tokens, signing material, private email, or private user data.\n- [ ] `M5-SECURITY-SUPPLY-CHAIN-5`: lower-severity accepted risks and private advisory/disclosure status have owner, rationale, mitigation, and human approval.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Audits can expose sensitive data: use authorized private channels and sanitized public evidence.\n- Dependency drift can invalidate results: bind scans and inventories to exact candidate hashes.\n- Rollback blocks certification and affected artifacts; remediation must not weaken protections or delete evidence.\n\n## References\n\n- Issue: `M5-SECURITY-SUPPLY-CHAIN`; dependencies: M5-RELEASE-CANDIDATE, M3-GATE, M4-ARTIFACT-EVIDENCE.\n- Capability ID: `PLUGIN-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M5-certification.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M5-certification.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `PLUGIN-2`; M3 security gate; M4 artifact evidence; M5 security/privacy/supply-chain gate.\n"
+  },
+  {
+    "key": "M5-DOCS-CLEANROOM",
+    "title": "Audit candidate documentation, accessibility claims, compatibility matrix, and clean-room boundary",
+    "type": "docs",
+    "areas": [
+      "core",
+      "ui",
+      "a11y",
+      "plugins",
+      "platform"
+    ],
+    "priority": "P1",
+    "status": "backlog",
+    "milestone": "M5 — Compatibility Certification & 1.0",
+    "state": "open",
+    "capability_ids": [
+      "HELP-1",
+      "HELP-2"
+    ],
+    "dependencies": [
+      "M5-RELEASE-CANDIDATE",
+      "M2-GATE",
+      "M3-GATE",
+      "M4-GATE"
+    ],
+    "sensitive_areas": [
+      "release",
+      "human-review"
+    ],
+    "labels": [
+      "type: docs",
+      "area: core",
+      "area: ui",
+      "area: a11y",
+      "area: plugins",
+      "area: platform",
+      "priority: P1",
+      "status: backlog",
+      "automation: human-review"
+    ],
+    "source": "docs/milestones/M5-certification.md; docs/compatibility/matrix.csv",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M5-DOCS-CLEANROOM -->\n\n## Summary\n\nThe candidate’s original help, release notes, accessibility evidence, compatibility claims, and clean-room audit must match observed behavior without proprietary material or unsupported parity claims.\n\n## Context\n\n- Source references: `docs/milestones/M5-certification.md; docs/compatibility/matrix.csv`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: `HELP-1`, `HELP-2`.\n- Dependencies: M5-RELEASE-CANDIDATE, M2-GATE, M3-GATE, M4-GATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: release, human-review.\n\n## Scope\n\n### In scope\n\n- Validate original help routes/links and command, shortcut, setting, and recovery instructions against the candidate.\n- Audit keyboard-only workflows, visible focus, high contrast, DPI, and platform screen-reader evidence with skips disclosed.\n- Audit every compatibility row for stable IDs, sanitized sources, retrieval dates, uncertainty, acceptance evidence, and explicit deviations.\n- Review source/artifacts/docs for proprietary code, binaries, icons, screenshots, headers, plugin modules, help prose, or unlicensed assets.\n\n### Out of scope\n\n- Vendor endorsement, binary compatibility, unconfirmed edition parity, 16 TB parity, Store approval, or unverified GitHub SHA-256/`gh` claims.\n- Copying proprietary text/assets or marking unrun accessibility checks passed.\n\n## Acceptance Criteria\n\n- [ ] `M5-DOCS-CLEANROOM-1`: original help routes/links validate and candidate commands/shortcuts/settings/recovery instructions match observed behavior.\n- [ ] `M5-DOCS-CLEANROOM-2`: keyboard/focus/high-contrast/DPI/screen-reader evidence is recorded per platform with unavailable checks disclosed.\n- [ ] `M5-DOCS-CLEANROOM-3`: matrix IDs remain stable and verified rows link reviewed passing evidence with source uncertainty/deviations intact.\n- [ ] `M5-DOCS-CLEANROOM-4`: clean-room review finds no redistributed proprietary or unlicensed material.\n- [ ] `M5-DOCS-CLEANROOM-5`: release notes enumerate supported channels, passed/failed/skipped/not-run evidence, limitations, upgrade steps, and rollback constraints without forbidden claims.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Documentation can overstate compatibility or accessibility: require candidate-linked evidence and explicit uncertainty.\n- Clean-room review may find sensitive material: handle through authorized private review and block release.\n- Rollback reverts unsupported claims and affected release notes without deleting authoritative issue evidence.\n\n## References\n\n- Issue: `M5-DOCS-CLEANROOM`; dependencies: M5-RELEASE-CANDIDATE, M2-GATE, M3-GATE, M4-GATE.\n- Capability ID: `HELP-1`, `HELP-2`.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M5-certification.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M5-certification.md; docs/compatibility/matrix.csv` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- `HELP-1`, `HELP-2`; all compatibility matrix rows; M5 documentation/accessibility/clean-room gate.\n"
+  },
+  {
+    "key": "M5-RELEASE-DECISION",
+    "title": "Record the human release-candidate certification decision and operations handoff",
+    "type": "chore",
+    "areas": [
+      "automation",
+      "store"
+    ],
+    "priority": "P0",
+    "status": "backlog",
+    "milestone": "M5 — Compatibility Certification & 1.0",
+    "state": "open",
+    "capability_ids": [],
+    "dependencies": [
+      "M5-RELEASE-CANDIDATE",
+      "M5-BEHAVIOR-PERFORMANCE",
+      "M5-SECURITY-SUPPLY-CHAIN",
+      "M5-DOCS-CLEANROOM",
+      "M4-GATE"
+    ],
+    "sensitive_areas": [
+      "release",
+      "human-review",
+      "high-risk"
+    ],
+    "labels": [
+      "type: chore",
+      "area: automation",
+      "area: store",
+      "priority: P0",
+      "status: backlog",
+      "automation: human-review",
+      "risk: high"
+    ],
+    "source": "docs/milestones/M5-certification.md",
+    "verdict": "PLANNED",
+    "body": "<!-- oxeditor-issue: M5-RELEASE-DECISION -->\n\n## Summary\n\nOnly a human release owner can approve or reject the exact candidate after all certification evidence is complete; automation and the authoring agent cannot self-approve.\n\n## Context\n\n- Source references: `docs/milestones/M5-certification.md`; `docs/compatibility/matrix.csv` where capability IDs are listed.\n- Verification status: `documented`; this is a planned implementation issue, not completion evidence.\n- Related issues/capabilities: None; governance/evidence issue.\n- Dependencies: M5-RELEASE-CANDIDATE, M5-BEHAVIOR-PERFORMANCE, M5-SECURITY-SUPPLY-CHAIN, M5-DOCS-CLEANROOM, M4-GATE. Dependency order is mandatory; a dependent issue must not claim readiness evidence from an unfinished predecessor.\n- Sensitive areas: release, human-review, high-risk.\n\n## Scope\n\n### In scope\n\n- Verify all required candidate checks, independent reviews, and M1-M4 evidence are complete with no open P0/P1 release blocker.\n- Record approval or rejection with candidate commit, artifact hashes, evidence links, accepted risks, supported scope, approver identity/date, and limitations.\n- Document rollback/recovery ownership, incident triage, support contacts through authorized channels, and follow-up issues.\n- Keep publication, Store submission, signing, and announcement subject to separate explicit authorization.\n\n### Out of scope\n\n- Self-approval, merging/publishing as part of certification, weakening protections for green checks, or hiding P2/P3 user-visible follow-ups.\n- Claiming certification when a required check/platform/human approval is missing.\n\n## Acceptance Criteria\n\n- [ ] `M5-RELEASE-DECISION-1`: zero open P0/P1 release blocker remains and all required candidate checks/independent reviews pass.\n- [ ] `M5-RELEASE-DECISION-2`: the certification record links candidate commit, artifact hashes, test matrix, benchmark conditions, security review, distribution results, deviations, and follow-ups.\n- [ ] `M5-RELEASE-DECISION-3`: a human release owner records approval or rejection with identity/date, accepted risks, and supported-platform scope.\n- [ ] `M5-RELEASE-DECISION-4`: rollback/recovery ownership and incident triage are documented; automation failures block release until diagnosed.\n- [ ] `M5-RELEASE-DECISION-5`: publication, Store submission, signing, and announcement remain separately authorized and are not implied by this decision.\n\n## Test Evidence\n\nNot run (pending). No implementation, platform, performance, security, or installed-artifact evidence exists for this issue. Record exact commands, platform/build, fixture identity/hash where applicable, and passed/failed/skipped/not-run results before closure. Validation of this intake manifest does not satisfy these criteria.\n\n## Risks / Rollback\n\n- Release pressure can bypass gates: require explicit human evidence and separate publication authorization.\n- Incident ownership gaps can delay recovery: assign owners and exercise documented procedures before approval.\n- Rollback records rejection or halts publication; it never deletes user documents or audit evidence.\n\n## References\n\n- Issue: `M5-RELEASE-DECISION`; dependencies: M5-RELEASE-CANDIDATE, M5-BEHAVIOR-PERFORMANCE, M5-SECURITY-SUPPLY-CHAIN, M5-DOCS-CLEANROOM, M4-GATE.\n- Capability ID: None; governance/evidence issue.\n- ADR/design/spike: `docs/architecture/adr/adr-1.md` for document/core work; `docs/milestones/M5-certification.md` for the primary gate.\n- Sanitized source reference: `docs/milestones/M5-certification.md` and the matching matrix rows; official-source baseline is 2026-12-15 with edition/version uncertainty preserved.\n- M5 certification record and exit gate; no capability ID is invented for release governance.\n"
+  }
+]
