@@ -19,13 +19,14 @@ The intake deliberately does **not** duplicate these existing responsibilities:
 | Existing issue | Preserved responsibility |
 | --- | --- |
 | #2 | M1 document core, large-file safety, and the 1 GB vertical slice |
-| #10 | Generic per-platform release artifact and manifest automation |
+| #4 | Host-native UI profiles, high contrast, DPI, input, and accessibility baseline |
+| #10 / GOV-6 | Generation of per-platform release artifacts, checksums, license inventories, manifests, and release automation |
 | #31 | Unambiguous keybinding grammar |
 | #32 | Deterministic keymap precedence and chord conflict handling |
 | #42 | Asynchronous command dispatch and panic containment |
 | REVIEW-1 through REVIEW-31 / #12 through #42 | Existing review findings and their assigned milestones |
 
-The new issues consume those contracts. For example, `M2-KEYMAPS` depends on #31 and #32 rather than redefining parsing or precedence, and `M4-ARTIFACT-EVIDENCE` depends on #10 rather than duplicating release workflow implementation.
+The new issues consume those contracts. `M2-KEYMAPS` depends on #31 and #32 rather than redefining parsing or precedence. `M2-COMMAND-UI` and `M2-WORKSPACE` depend on #4 and add workflow-specific host-native, high-contrast, DPI, and accessibility acceptance without redefining the platform baseline. #10/GOV-6 owns artifact/checksum/license/manifest generation and release workflow implementation; `M4-ARTIFACT-EVIDENCE` owns independent validation of those generated outputs and their evidence.
 
 ## Stable keys and milestone allocation
 
@@ -52,24 +53,24 @@ Keys are stable import markers, not GitHub issue numbers. Numeric suffixes are n
 | M3 | `M3-PLUGIN-SANDBOX` | Capability enforcement, isolation, and resource limits (`PLUGIN-2`) |
 | M3 | `M3-PLUGIN-TESTKIT` | Deterministic kit, fuzz corpus, examples, and author docs |
 | M3 | `M3-GATE` | Independent security review and human M3 decision |
-| M4 | `M4-ARTIFACT-EVIDENCE` | Provenance, SBOM/licenses, checksums, and release evidence |
+| M4 | `M4-ARTIFACT-EVIDENCE` | Independent validation of #10/GOV-6-generated provenance, SBOM/licenses, checksums, and release evidence |
 | M4 | `M4-WINDOWS-CHANNEL` | MSIX package and installed-artifact acceptance (`PLATFORM-1`) |
 | M4 | `M4-LINUX-APPIMAGE` | AppImage package and installed-artifact acceptance (`PLATFORM-2`) |
 | M4 | `M4-LINUX-SNAP` | Strict Snap confinement and channel recovery (`PLATFORM-2`) |
 | M4 | `M4-MACOS-CHANNEL` | Sandboxed app bundle, scoped access, signing/notarization evidence (`PLATFORM-3`) |
 | M4 | `M4-GATE` | Human supported-channel and release-evidence decision |
 | M5 | `M5-RELEASE-CANDIDATE` | Immutable exact-candidate and evidence manifest |
-| M5 | `M5-BEHAVIOR-PERFORMANCE` | Candidate-specific M1–M3 behavior and benchmarks |
+| M5 | `M5-BEHAVIOR-PERFORMANCE` | Candidate-specific M1–M3 behavior, codec/BOM preservation, and benchmarks |
 | M5 | `M5-SECURITY-SUPPLY-CHAIN` | Candidate security, privacy, licensing, and supply-chain audit |
 | M5 | `M5-DOCS-CLEANROOM` | Candidate docs, accessibility, matrix, and clean-room audit |
 | M5 | `M5-RELEASE-DECISION` | Human certification decision and operations handoff |
 
 ## Dependency and readiness rules
 
-- Leaf M2 issues may be `status: ready` when their acceptance criteria and sources are clear. Issues with substantive unfinished predecessors and all milestone gates begin as `status: backlog`; a maintainer moves them to `ready` only when the definition of ready is satisfied.
-- M2 depends on reviewed M1 evidence from #2. `M2-FIND-FILES`, `M2-COMPARE`, `M2-WORKSPACE`, `M2-COMMAND-UI`, and `M2-MACROS` consume #42 rather than implementing dispatch again.
+- All M2 implementation issues begin as `status: backlog` while substantive predecessor #2 is unfinished. A maintainer moves an issue to `ready` only after its own dependencies and the definition of ready are satisfied; all milestone gates also begin as `backlog`.
+- M2 depends on reviewed M1 evidence from #2. `M2-FIND-FILES`, `M2-COMPARE`, `M2-WORKSPACE`, `M2-COMMAND-UI`, and `M2-MACROS` consume #42 rather than implementing dispatch again. `M2-COMMAND-UI` and `M2-WORKSPACE` also consume #4 for host-native/high-contrast/DPI/accessibility acceptance.
 - M3 starts only after M2 evidence is reviewed. Design precedes SDK, host, and sandbox work. The test kit integrates all three, and the M3 gate requires independent security review.
-- M4 consumes #10 and M3 evidence. Channel issues own platform-specific package definitions and installed-artifact acceptance; #10 retains generic release automation. AppImage and Snap remain separate because confinement and recovery evidence differ.
+- M4 consumes #10 and M3 evidence. #10/GOV-6 generates artifacts, checksums, license inventories, manifests, and release automation; `M4-ARTIFACT-EVIDENCE` independently validates those outputs. Channel issues own platform-specific package definitions and installed-artifact acceptance. AppImage and Snap remain separate because confinement and recovery evidence differ.
 - M5 freezes one exact authorized candidate after M1–M4 evidence is reviewed. Behavior, security, and documentation audits must all reference that same commit and artifact hashes. The final decision requires a human release owner and does not authorize publication, Store submission, signing, or announcement.
 
 ## Sensitive work and evidence policy
