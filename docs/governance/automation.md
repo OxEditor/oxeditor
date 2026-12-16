@@ -2,11 +2,11 @@
 
 ## Status and authority
 
-This document defines policy and records the hosted setup. The public remote exists and workflow files are present locally; hosted runs, branch protection, and the GitHub App become active only after the authorized bootstrap push and App installation. No model credential is stored in GitHub.
+This document defines policy and records the hosted setup. The public remote, ruleset, GitHub App installation, and workflow files are active; individual hosted check results must be recorded from their runs. No model credential is stored in GitHub.
 
 AI may implement code, tests, and original documentation, but it is an author/proposer, not an approval authority.
 
-中文摘要：当前仅有自动化策略，没有已启用的远程工作流；AI不能自我批准，敏感变更必须由人审核。
+中文摘要：远程仓库、规则集、App安装与工作流已启用；每次检查结果仍须以实际运行证据为准。AI不能自我批准，敏感变更必须由人审核。
 
 ## Intended automation
 
@@ -15,7 +15,7 @@ AI may implement code, tests, and original documentation, but it is an author/pr
 - Independent automated review of correctness, tests, docs, compatibility, and security.
 - A separate policy evaluation before any merge decision.
 
-Hosted execution and branch protection activate after the authorized bootstrap push. GitHub App registration and installation are explicit user actions.
+Hosted execution and branch protection are active. The organization GitHub App is installed only on `OxEditor/oxeditor`; its numeric App ID is `6229176`. Auto-merge mints a repository-scoped, short-lived token through `actions/create-github-app-token`, requesting only Contents write, Administration read, Checks read, Issues write, and Pull requests write. The token is revoked after the job. `AUTOMATION_APP_ID` and `AUTOMATION_APP_PRIVATE_KEY` are Actions Secrets; no model credential is stored in GitHub.
 
 ## Platform validation and build participation
 
@@ -71,7 +71,7 @@ Human approval is required for:
 - Never commit or expose `.env`, credentials, tokens, private email, or signing material.
 - Use the configured GitHub noreply identity for authorized commits.
 - Push only within an explicitly authorized batch.
-- GitHub SHA-256 repository creation was verified; a real push/clone round trip remains a bootstrap gate.
+- GitHub SHA-256 creation, push, and fresh clone were verified on 2026-12-15. Hosted PR CI checks out the proposed head because the default PR merge ref was unavailable; see [the SHA-256 CI limitation](../operations/github-actions-sha256.md). Merge-queue support remains unverified and disabled.
 - Use least-privilege, short-lived credentials where supported.
 
 ## Reporting

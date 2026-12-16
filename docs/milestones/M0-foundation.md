@@ -4,7 +4,7 @@
 
 M0 establishes a buildable, governed foundation and a sourced compatibility baseline. This file defines the gate; it is **not** a completion report.
 
-Current batch status (2026-12-15): **in progress**. Local SHA-256 Git, Rust workspace, headless core, GPUI shell, CI definitions, research, governance, and help examples exist. Headless tests and Linux GPUI build/startup probe pass. Full GUI editing, hosted CI, Windows/macOS builds, clean-clone verification, and final gate review remain open.
+Current batch status (2026-12-15): **in progress**. Local SHA-256 Git, Rust workspace, headless core, GPUI shell, CI definitions, research, governance, and help examples exist. Headless tests, Linux GPUI build/startup probe, and an authorized push/fresh clone pass. Full GUI editing, hosted CI completion, Windows/macOS builds, repeated clean-room bootstrap, and final gate review remain open.
 
 中文摘要：M0目标包含可构建基础与证据基线；本次仅完成文档部分，不得据此宣称M0通过。
 
@@ -59,9 +59,9 @@ Gate conditions:
 
 - GPUI is pre-1.0; pin an exact verified release/commit and lock dependencies.
 - Linux GUI dependencies may require host setup; record instructions rather than hiding failures.
-- GitHub SHA-256 creation is verified; push/clone interoperability remains a bootstrap gate.
+- GitHub SHA-256 creation, push, and fresh clone were verified on 2026-12-15. Hosted PR merge-ref and merge-queue support remain unverified; CI checks out the proposed PR head as documented in [the SHA-256 CI limitation](../operations/github-actions-sha256.md).
 - Exact current Reference Editor version and complete default menu tree remain uncertain.
-- Clean clone/bootstrap remains pending until the authorized batch history is committed and pushed.
+- A clean authorized checkout was verified after the bootstrap push; repeated clean-room bootstrap evidence remains part of final gate review.
 
 ## Exit decision
 

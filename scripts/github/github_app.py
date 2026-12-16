@@ -250,8 +250,9 @@ class GitHubAPI:
                 fail("GitHub API returned a pagination loop")
             seen.add(next_path)
             parsed_url = urllib.parse.urlsplit(next_path)
-            if parsed_url.scheme != "https" or parsed_url.netloc != "api.github.com":
-                fail("GitHub API returned an untrusted pagination URL")
+            if parsed_url.scheme or parsed_url.netloc:
+                if parsed_url.scheme != "https" or parsed_url.netloc != "api.github.com":
+                    fail("GitHub API returned an untrusted pagination URL")
             response = self.request("GET", next_path)
             if not isinstance(response, list) or not all(isinstance(item, dict) for item in response):
                 fail("GitHub API pagination returned an invalid response")
@@ -270,38 +271,54 @@ def repo_path(repository: str) -> str:
     return f"/repos/{urllib.parse.quote(owner, safe='')}/{urllib.parse.quote(repo, safe='')}"
 
 
+def embedded_repository_names(installation: dict[str, Any]) -> set[str] | None:
+    """Return embedded repository names, or None when GitHub requires a token to list them."""
+    repositories = installation.get("repositories")
+    if not isinstance(repositories, list):
+        return None
+    names = set()
+    for repository in repositories:
+        if isinstance(repository, dict):
+            name = repository.get("full_name") or repository.get("name")
+            if isinstance(name, str):
+                names.add(name.lower())
+        elif isinstance(repository, str):
+            names.add(repository.lower())
+    return names
+
+
 def resolve_installation(repository: str, explicit_id: int | None) -> int:
     jwt = make_jwt(read_app_id(), credential_dir() / "private-key.pem")
     api = GitHubAPI(jwt)
     installations = api.get_all("/app/installations")
-    if explicit_id is not None:
-        matches = [item for item in installations if item.get("id") == explicit_id]
-    else:
-        matches = []
-        for item in installations:
-            if item.get("repository_selection") == "all":
-                matches.append(item)
-            elif repository.lower() in {str(name).lower() for name in item.get("repositories", [])}:
-                matches.append(item)
+    matches = []
+    for installation in installations:
+        if explicit_id is not None and installation.get("id") != explicit_id:
+            continue
+        selection = installation.get("repository_selection")
+        names = embedded_repository_names(installation)
+        # A selected installation may omit its repository list until an
+        # installation token exists. Treat it as a candidate; mint_token then
+        # requests a token scoped to this repository, which GitHub rejects if
+        # the repository was not granted to the installation.
+        if selection == "all" or names is None or repository.lower() in names:
+            matches.append(installation)
     if len(matches) != 1:
         if not matches:
             fail(f"no GitHub App installation found for {repository}; install the App on the organization first")
         ids = ", ".join(str(item.get("id")) for item in matches)
         fail(f"multiple App installations match; choose one with --installation-id (IDs: {ids})")
-    installation_id = int(matches[0]["id"])
-    if explicit_id is not None and matches[0].get("repository_selection") != "all":
-        if repository.lower() not in {str(name).lower() for name in matches[0].get("repositories", [])}:
-            fail(f"installation {installation_id} does not include {repository}")
-    return installation_id
+    return int(matches[0]["id"])
 
 
 def mint_token(repository: str, installation_id: int, scope: str) -> dict[str, Any]:
     jwt = make_jwt(read_app_id(), credential_dir() / "private-key.pem")
     api = GitHubAPI(jwt)
+    repository_name = repository.split("/", 1)[1]
     result = api.request(
         "POST",
         f"/app/installations/{installation_id}/access_tokens",
-        body={"repositories": [repository], "permissions": SCOPE_PERMISSIONS[scope]},
+        body={"repositories": [repository_name], "permissions": SCOPE_PERMISSIONS[scope]},
         expected=(201,),
     )
     token = result.get("token") if isinstance(result, dict) else None
@@ -529,8 +546,9 @@ def validate_config(config: Any) -> None:
             for entry in entries:
                 if not isinstance(entry, dict) or not isinstance(entry.get("context"), str) or not entry["context"]:
                     fail("each required check needs a nonempty context")
-                if entry.get("integration_id") != 0:
-                    fail("required checks must use integration_id 0 until an App ID is deliberately selected")
+                integration_id = entry.get("integration_id")
+                if not isinstance(integration_id, int) or isinstance(integration_id, bool) or integration_id <= 0:
+                    fail("required checks must use a positive GitHub App integration ID")
                 checks.append(entry["context"])
     if "required_status_checks" not in {rule.get("type") for rule in rules}:
         fail("ruleset must include required_status_checks")

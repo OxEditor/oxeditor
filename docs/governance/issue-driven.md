@@ -67,8 +67,8 @@ State changes must be supported by evidence. Creating documentation does not mov
 - Every behavior change links an issue and includes tests plus original docs updates.
 - PRs state risk, compatibility impact, test evidence, docs, rollout/rollback, and sensitive areas.
 - Do not commit unless the user explicitly requests it in the current task. This documentation batch authorizes no commits.
-- Do not add a remote or push. Verify GitHub SHA-256 support and `gh` interoperability before any future remote creation.
-- Resolve GitHub privacy email before a future commit; never guess or expose it.
+- The public remote is connected and SHA-256 push/clone was verified on 2026-12-15. Push only within an explicitly authorized batch.
+- Resolve commits with the configured GitHub privacy/noreply identity; never guess or expose a private email.
 
 ## Definition of ready
 

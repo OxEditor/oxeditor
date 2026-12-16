@@ -37,6 +37,15 @@ class ValidationTests(unittest.TestCase):
         workflow = (app.REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("name: quality-gate", workflow)
 
+    def test_auto_merge_uses_short_lived_token_with_merge_permissions(self) -> None:
+        workflow = (app.REPO_ROOT / ".github" / "workflows" / "auto-merge.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/create-github-app-token@", workflow)
+        self.assertIn("permission-contents: write", workflow)
+        self.assertIn("permission-administration: read", workflow)
+        self.assertIn("permission-pull-requests: write", workflow)
+        self.assertIn("secrets.AUTOMATION_APP_PRIVATE_KEY", workflow)
+        self.assertNotIn("secrets.AUTO_MERGE_APP_TOKEN", workflow)
+
     def test_disabled_ruleset_is_rejected(self) -> None:
         config = json.loads(json.dumps(app.load_json_file(app.DEFAULT_CONFIG)))
         config["ruleset"]["enforcement"] = "disabled"
@@ -70,6 +79,61 @@ class CredentialTests(unittest.TestCase):
             link.symlink_to(target)
             with self.assertRaises(app.ToolError):
                 app.read_private("installation-token")
+
+
+class PaginationTests(unittest.TestCase):
+    def test_relative_api_path_is_accepted(self) -> None:
+        api = app.GitHubAPI("test-token")
+        with mock.patch.object(api, "request", return_value=[{"id": 193171345}]) as request:
+            self.assertEqual(api.get_all("/app/installations"), [{"id": 193171345}])
+        request.assert_called_once_with("GET", "/app/installations?per_page=100")
+
+    def test_full_pages_use_bounded_page_numbers(self) -> None:
+        api = app.GitHubAPI("test-token")
+        pages = [[{"id": index} for index in range(100)], [{"id": 100}]]
+        with mock.patch.object(api, "request", side_effect=pages) as request:
+            self.assertEqual(len(api.get_all("/app/installations")), 101)
+        self.assertEqual(
+            [call.args for call in request.call_args_list],
+            [
+                ("GET", "/app/installations?per_page=100"),
+                ("GET", "/app/installations?per_page=100&page=2"),
+            ],
+        )
+
+    def test_absolute_pagination_url_requires_github_api_origin(self) -> None:
+        api = app.GitHubAPI("test-token")
+        with mock.patch.object(api, "request") as request:
+            with self.assertRaisesRegex(app.ToolError, "untrusted pagination URL"):
+                api.get_all("https://untrusted.example/app/installations")
+        request.assert_not_called()
+
+
+class InstallationTests(unittest.TestCase):
+    def test_embedded_repository_objects_are_normalized(self) -> None:
+        installation = {
+            "repository_selection": "selected",
+            "repositories": [{"id": 2, "name": "oxeditor", "full_name": "OxEditor/oxeditor"}],
+        }
+        self.assertEqual(app.embedded_repository_names(installation), {"oxeditor/oxeditor"})
+
+    def test_omitted_repository_list_defers_to_scoped_token(self) -> None:
+        installation = {"repository_selection": "selected"}
+        self.assertIsNone(app.embedded_repository_names(installation))
+
+
+    def test_token_request_uses_repository_name_not_owner_qualified_path(self) -> None:
+        api = app.GitHubAPI("test-jwt")
+        response = {"token": "test-token", "expires_at": "2026-12-15T10:00:00Z"}
+        with mock.patch.object(app, "make_jwt", return_value="test-jwt"), mock.patch.object(
+            app, "GitHubAPI", return_value=api
+        ), mock.patch.object(api, "request", return_value=response) as request:
+            self.assertEqual(
+                app.mint_token("OxEditor/oxeditor", 1, "config"), response
+            )
+        self.assertEqual(
+            request.call_args.kwargs["body"]["repositories"], ["oxeditor"]
+        )
 
 
 class IssueTests(unittest.TestCase):

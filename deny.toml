@@ -2,12 +2,15 @@
 all-features = true
 
 [advisories]
-vulnerability = "deny"
-unmaintained = "warn"
-unsound = "deny"
+# Use the version 2 policy schema and make maintenance and soundness policy explicit.
+version = 2
+unmaintained = "all"
+unsound = "all"
 yanked = "deny"
 
 [licenses]
+# Version 2 denies unlicensed and unlisted licenses by default.
+version = 2
 allow = [
     "Apache-2.0",
     "MIT",
@@ -18,7 +21,24 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.8
-unlicensed = "deny"
+
+# Ignore only unpublished workspace crates; this assigns no license and does not
+# exclude their dependencies from advisories, sources, or other checks.
+[licenses.private]
+ignore = true
+
+# MPL-2.0 is not globally allowed; only these exact approved versions may use it.
+[[licenses.exceptions]]
+crate = "cbindgen@0.28.0"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "dwrote@0.11.5"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "option-ext@0.2.0"
+allow = ["MPL-2.0"]
 
 [sources]
 unknown-registry = "deny"

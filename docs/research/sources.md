@@ -64,7 +64,7 @@ The 1 GB / 12,783,832-line search in 0.688 s example is associated with the larg
 
 ## Repository and hosting status
 
-Local Git supports `--object-format=sha256`, and the official GitHub REST documentation confirms `hash_algorithm=sha256` during organization repository creation. The public `OxEditor/oxeditor` repository was created through that API. A real push/clone round trip remains a bootstrap verification gate.
+Local Git supports `--object-format=sha256`, and the official GitHub REST documentation confirms `hash_algorithm=sha256` during organization repository creation. The public `OxEditor/oxeditor` repository was created through that API. An authorized push and fresh clone were verified on 2026-12-15. Hosted PR CI is separately limited to the proposed head because the default PR merge ref was unavailable; see [the SHA-256 CI limitation](../operations/github-actions-sha256.md).
 
 The public remote is authorized and connected. Commit identity uses the verified GitHub noreply address. Signing, store credentials, approvals, and release publication remain separate human-authorized gates.
 

@@ -1,11 +1,14 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+// Unsafe code is permitted only in this narrow, reviewed Windows platform adapter.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod platform;
 
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Seek};
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
-#[cfg(windows)]
-use std::os::windows::fs::MetadataExt;
 use std::path::Path;
 #[cfg(not(any(unix, windows)))]
 use std::path::PathBuf;
@@ -39,19 +42,22 @@ impl FileIdentity {
     /// Reads the identity of the file currently at `path`, following symbolic links.
     pub fn from_path(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();
-        Self::from_metadata(&fs::metadata(path)?, path)
+        Self::from_file(&File::open(path)?, path)
     }
 
-    fn from_metadata(metadata: &Metadata, _path: &Path) -> io::Result<Self> {
+    fn from_file(file: &File, _path: &Path) -> io::Result<Self> {
+        let metadata = file.metadata()?;
+        #[cfg(windows)]
+        let (volume_serial_number, file_index) = platform::windows::file_identity(file)?;
         Ok(Self {
             #[cfg(unix)]
             device: metadata.dev(),
             #[cfg(unix)]
             inode: metadata.ino(),
             #[cfg(windows)]
-            volume_serial_number: metadata.volume_serial_number(),
+            volume_serial_number,
             #[cfg(windows)]
-            file_index: metadata.file_index(),
+            file_index,
             #[cfg(not(any(unix, windows)))]
             path: _path.to_path_buf(),
             len: metadata.len(),
@@ -156,7 +162,7 @@ impl FileSource {
         let path = path.as_ref();
         let mut file = OpenOptions::new().read(true).open(path)?;
         let metadata = file.metadata()?;
-        let identity = FileIdentity::from_metadata(&metadata, path)?;
+        let identity = FileIdentity::from_file(&file, path)?;
         validate_utf8(&mut file, metadata.len(), path)?;
         let canonical_path = path.canonicalize()?;
         let origin_id = canonical_path
@@ -189,7 +195,7 @@ impl DocumentSource for FileSource {
             .file
             .lock()
             .map_err(|_| io::Error::other("file source lock was poisoned"))?;
-        let current = FileIdentity::from_metadata(&file.metadata()?, Path::new(&self.origin_id))?;
+        let current = FileIdentity::from_file(&file, Path::new(&self.origin_id))?;
         if current != self.source_identity {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -324,6 +330,37 @@ fn parent_directory(path: &Path) -> &Path {
         .unwrap_or_else(|| Path::new("."))
 }
 
+fn persist_temporary(
+    temporary: NamedTempFile,
+    path: &Path,
+    preserve_permissions: bool,
+) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        // ReplaceFileW opens the replacement without sharing, so close it first.
+        let mut temporary = temporary.into_temp_path();
+        match platform::windows::persist_temporary(path, &temporary, preserve_permissions) {
+            Ok(()) => {
+                temporary.disable_cleanup(true);
+                Ok(())
+            }
+            Err(error) => {
+                let _ = temporary.close();
+                Err(error)
+            }
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = preserve_permissions;
+        temporary
+            .persist(path)
+            .map(|_| ())
+            .map_err(|error| error.error)
+    }
+}
+
 fn canonical_origin_id(path: &Path) -> io::Result<String> {
     let absolute = if path.is_absolute() {
         path.to_path_buf()
@@ -452,10 +489,12 @@ where
             .set_permissions(metadata.permissions())?;
     }
 
-    let identity = FileIdentity::from_metadata(&temporary.as_file().metadata()?, path)?;
-    temporary
-        .persist(path)
-        .map_err(|error| DocumentError::Io(io::Error::other(error.to_string())))?;
+    let identity = FileIdentity::from_file(temporary.as_file(), path)?;
+    persist_temporary(temporary, path, options.preserve_permissions).map_err(|error| {
+        DocumentError::Io(io::Error::other(format!(
+            "failed to persist temporary file: {error}"
+        )))
+    })?;
 
     Ok(SaveOutcome {
         identity,
@@ -513,6 +552,28 @@ mod tests {
         document.apply_edit(TextEdit::insert(0, "two")).unwrap();
         save_document(&mut document, &path, SaveOptions::default()).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "twoonebase");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_repeated_save_replaces_open_document_source() {
+        for preserve_permissions in [true, false] {
+            let directory = tempdir().unwrap();
+            let path = directory.path().join("windows-repeat.txt");
+            fs::write(&path, "base").unwrap();
+            let mut document = open_document(&path).unwrap();
+            let mut expected = "base".to_owned();
+            let options = SaveOptions {
+                preserve_permissions,
+            };
+
+            for text in ["one", "two", "three"] {
+                document.apply_edit(TextEdit::insert(0, text)).unwrap();
+                expected = format!("{text}{expected}");
+                save_document(&mut document, &path, options).unwrap();
+                assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+            }
+        }
     }
 
     #[test]

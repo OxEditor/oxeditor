@@ -3,8 +3,9 @@ name: Triage
 on:
   issues:
     types: [opened, edited, labeled, unlabeled, reopened, milestoned, demilestoned]
-  pull_request_target:
-    types: [opened, edited, labeled, unlabeled, ready_for_review]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -26,7 +27,14 @@ jobs:
             const areas = new Set(['area: core', 'area: large-file', 'area: ui', 'area: csv', 'area: search', 'area: encoding', 'area: plugins', 'area: a11y', 'area: platform', 'area: store', 'area: automation']);
             const states = ['backlog', 'ready', 'in-progress', 'review', 'verified', 'done', 'blocked'];
             const milestones = new Set(['M0 — Foundation & Governance', 'M1 — Large-File Core', 'M2 — Professional Workflows', 'M3 — Plugin Ecosystem & Hardening', 'M4 — Cross-Platform Distribution', 'M5 — Compatibility Certification & 1.0']);
-            const item = context.payload.pull_request || context.payload.issue;
+            let item = context.payload.pull_request || context.payload.issue;
+            if (!item && context.payload.workflow_run) {
+              const associated = context.payload.workflow_run.pull_requests || [];
+              if (associated.length) {
+                const { data } = await github.rest.pulls.get({ ...context.repo, pull_number: associated[0].number });
+                item = data;
+              }
+            }
             if (!item) return;
             const labels = (item.labels || []).map(label => typeof label === 'string' ? label : label.name);
             const errors = [];

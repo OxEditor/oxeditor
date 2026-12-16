@@ -6,7 +6,7 @@ GitHub Issues are the authoritative record for OxEditor scope, acceptance criter
 
 This file supersedes older statements that Markdown files in `issues/` are a parallel live source of truth. Those files are historical local records only. Local Markdown, chat, notes, Project cards, and pull requests may link to or summarize an issue, but must not silently change its scope or acceptance criteria. Update the issue first, then update dependent records.
 
-These files define GitHub-native behavior. The public repository, labels, milestones, and initial issues are active; Project views, branch protection, required reviews, and hosted workflows still require bootstrap verification.
+These files define GitHub-native behavior. The public repository, labels, milestones, initial issues, ruleset, and [OxEditor Delivery Project](https://github.com/orgs/OxEditor/projects/1) are active. The Project contains all 42 initial open issues plus Status, Priority, Milestone, Platform, and Automation views. Hosted workflow results and full cross-platform acceptance still require their own evidence.
 
 中文摘要：GitHub Issues是唯一权威交付记录；本地issues/仅作历史归档。Project和PR不能替代Issue，文件存在不代表远程保护已启用。
 
@@ -37,13 +37,15 @@ Issue status labels are the canonical evidence-based lifecycle. Only one status 
 
 | Issue status | Meaning | Project status mirror |
 | --- | --- | --- |
-| `status: backlog` | Captured but not fully scoped | Todo |
-| `status: ready` | Acceptance, sources, dependencies, and risk are clear | Todo |
+| `status: backlog` | Captured but not fully scoped | Backlog |
+| `status: ready` | Acceptance, sources, dependencies, and risk are clear | Ready |
 | `status: in-progress` | An assignee is actively working | In Progress |
-| `status: review` | Implementation and evidence await independent review | In Progress or a dedicated In Review view |
-| `status: verified` | Required checks and acceptance criteria pass | In Progress until integration |
-| `status: blocked` | A reason and unblock condition are recorded | Todo or In Progress, preserving prior work stage |
+| `status: review` | Implementation and evidence await independent review | Review |
+| `status: verified` | Required checks and acceptance criteria pass | Verified |
+| `status: blocked` | A reason and unblock condition are recorded | Blocked |
 | `status: done` | Reviewed, verified, and included in an authorized integration state | Done |
+
+The Project's custom `Workflow Status` field mirrors these values. GitHub's built-in `Status` field remains available but is not the authoritative mirror. Priority and Automation are custom Project fields; the built-in Milestone field remains authoritative. Platform is multi-select because shared-core and platform-specific work can overlap.
 
 Project status is a scheduling and portfolio view, not a second approval system. Moving a card to Done does not close an issue or satisfy acceptance. Project priority and milestone fields should mirror the issue and GitHub milestone rather than introduce conflicting values. A maintainer reconciles any divergence during triage; evidence comments and acceptance checks on the issue remain authoritative.
 
