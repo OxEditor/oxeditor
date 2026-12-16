@@ -52,7 +52,7 @@ Gate conditions:
 - GUI smoke tests report actual pass/skip status.
 - No generated secrets or private email are present.
 - Known limitations are documented.
-- Documentation links and matrix structure validate.
+- Documentation links and matrix structure validate. Recursive Markdown validation retains the `.git`, `target`, and `node_modules` exclusions and prunes only the repository-level `.claude/worktrees/` path within `.claude`; Markdown under `.claude/commands/` and `.claude/skills/` remains in scope for [ISSUE-1](https://github.com/OxEditor/oxeditor/issues/1).
 - No push or commit occurs outside an explicitly authorized batch.
 
 ## Dependencies and risks

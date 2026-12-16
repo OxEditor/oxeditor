@@ -532,6 +532,7 @@ fn validate_iso_date(value: &str) -> Result<(), String> {
 }
 
 fn validate_markdown_links(root: &Path) -> Result<(usize, usize), String> {
+    let claude_worktrees = root.join(".claude/worktrees");
     let mut pending = vec![root.to_path_buf()];
     let mut markdown_files = Vec::new();
     while let Some(directory) = pending.pop() {
@@ -541,7 +542,11 @@ fn validate_markdown_links(root: &Path) -> Result<(usize, usize), String> {
             let entry = entry.map_err(|error| error.to_string())?;
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name == ".git" || name == "target" || name == "node_modules" {
+            if name == ".git"
+                || name == "target"
+                || name == "node_modules"
+                || path == claude_worktrees
+            {
                 continue;
             }
             let file_type = entry.file_type().map_err(|error| error.to_string())?;
@@ -887,6 +892,59 @@ mod tests {
         )
         .unwrap();
         assert!(validate_markdown_links(root.path()).is_ok());
+    }
+
+    #[test]
+    fn markdown_validation_skips_claude_worktrees() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("docs")).unwrap();
+        std::fs::write(root.path().join("docs/index.md"), "# Docs\n").unwrap();
+        std::fs::create_dir_all(root.path().join(".claude/worktrees/agent")).unwrap();
+        std::fs::write(
+            root.path().join(".claude/worktrees/agent/README.md"),
+            "[missing](missing.md)\n",
+        )
+        .unwrap();
+        assert_eq!(validate_markdown_links(root.path()).unwrap(), (1, 0));
+    }
+
+    #[test]
+    fn markdown_validation_includes_non_worktree_claude_docs() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("docs")).unwrap();
+        std::fs::write(root.path().join("docs/index.md"), "# Docs\n").unwrap();
+        std::fs::create_dir_all(root.path().join(".claude/commands")).unwrap();
+        std::fs::write(
+            root.path().join(".claude/commands/release.md"),
+            "[missing](missing.md)\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.path().join(".claude/skills/example")).unwrap();
+        std::fs::write(
+            root.path().join(".claude/skills/example/SKILL.md"),
+            "# Example skill\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.path().join(".claude/worktrees/agent")).unwrap();
+        std::fs::write(
+            root.path().join(".claude/worktrees/agent/README.md"),
+            "[missing](missing.md)\n",
+        )
+        .unwrap();
+
+        let error = validate_markdown_links(root.path()).unwrap_err();
+        assert!(
+            error.contains(".claude/commands/release.md:0: broken local link"),
+            "{error}"
+        );
+        assert!(!error.contains(".claude/worktrees"));
+
+        std::fs::write(
+            root.path().join(".claude/commands/release.md"),
+            "# Release\n",
+        )
+        .unwrap();
+        assert_eq!(validate_markdown_links(root.path()).unwrap(), (3, 0));
     }
 
     #[test]
