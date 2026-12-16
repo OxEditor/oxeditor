@@ -145,6 +145,10 @@ pub enum DocumentError {
     InvalidUtf8,
     #[error("edit exceeds the configured undo memory limit ({limit} bytes)")]
     UndoLimit { limit: u64 },
+    #[error(
+        "document size overflow: edit at {offset} with replacement length {replacement_len} exceeds u64::MAX"
+    )]
+    SizeOverflow { offset: u64, replacement_len: u64 },
     #[error("document source is empty or has no initial piece")]
     EmptyDocument,
     #[error("document contains no text")]
@@ -358,11 +362,7 @@ impl Document {
             });
         }
         let old_text = self.read_range(edit.start, old_len)?;
-        let inverse = TextEdit::new(
-            edit.start,
-            edit.start + edit.replacement.len() as u64,
-            old_text,
-        );
+        let inverse = self.inverse_edit(&edit, old_text)?;
         let outcome = self.apply_edit_internal(&edit)?;
         self.undo.record(edit, inverse);
         Ok(outcome)
@@ -382,14 +382,10 @@ impl Document {
         let Some(edit) = self.undo.peek_redo() else {
             return Ok(None);
         };
+        self.validate_edit(&edit)?;
         let old_len = edit.end - edit.start;
         let old_text = self.read_range(edit.start, old_len)?;
-        let inverse = TextEdit::new(
-            edit.start,
-            edit.start + edit.replacement.len() as u64,
-            old_text,
-        );
-        self.validate_edit(&edit)?;
+        let inverse = self.inverse_edit(&edit, old_text)?;
         let outcome = self.apply_edit_internal(&edit)?;
         // Keep the redo entry intact until every read and validation succeeds.
         self.undo.pop_redo();
@@ -449,10 +445,53 @@ impl Document {
                 },
             ));
         }
+        self.checked_edit_len(edit)?;
         Ok(())
     }
 
+    fn inverse_edit(&self, edit: &TextEdit, old_text: Vec<u8>) -> Result<TextEdit, DocumentError> {
+        let replacement_len =
+            u64::try_from(edit.replacement.len()).map_err(|_| self.size_overflow(edit))?;
+        let inverse_end = edit
+            .start
+            .checked_add(replacement_len)
+            .ok_or_else(|| self.size_overflow(edit))?;
+        Ok(TextEdit::new(edit.start, inverse_end, old_text))
+    }
+
+    fn checked_edit_len(&self, edit: &TextEdit) -> Result<u64, DocumentError> {
+        let replacement_len =
+            u64::try_from(edit.replacement.len()).map_err(|_| self.size_overflow(edit))?;
+        let old_len = edit
+            .end
+            .checked_sub(edit.start)
+            .ok_or(DocumentError::OutOfBounds {
+                start: edit.start,
+                end: edit.end,
+                len: self.len,
+            })?;
+        let remaining_len = self
+            .len
+            .checked_sub(old_len)
+            .ok_or(DocumentError::OutOfBounds {
+                start: edit.start,
+                end: edit.end,
+                len: self.len,
+            })?;
+        remaining_len
+            .checked_add(replacement_len)
+            .ok_or_else(|| self.size_overflow(edit))
+    }
+
+    fn size_overflow(&self, edit: &TextEdit) -> DocumentError {
+        DocumentError::SizeOverflow {
+            offset: edit.start,
+            replacement_len: u64::try_from(edit.replacement.len()).unwrap_or(u64::MAX),
+        }
+    }
+
     fn apply_edit_internal(&mut self, edit: &TextEdit) -> Result<EditOutcome, DocumentError> {
+        let new_len = self.checked_edit_len(edit)?;
         let old_len = edit.end - edit.start;
         self.split_at(edit.end)?;
         self.split_at(edit.start)?;
@@ -473,7 +512,7 @@ impl Document {
             );
         }
 
-        self.len = self.len - old_len + edit.replacement.len() as u64;
+        self.len = new_len;
         self.revision += 1;
         self.coalesce_pieces();
         self.collect_sources();
@@ -654,6 +693,29 @@ mod tests {
     use std::sync::{Arc, Weak};
 
     use super::*;
+
+    #[derive(Debug)]
+    struct SyntheticSource;
+
+    impl DocumentSource for SyntheticSource {
+        fn len(&self) -> u64 {
+            u64::MAX
+        }
+
+        fn read_range(&self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+            let end = offset
+                .checked_add(buf.len() as u64)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "range overflow"))?;
+            if end > self.len() {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "source range is out of bounds",
+                ));
+            }
+            buf.fill(b'a');
+            Ok(())
+        }
+    }
 
     #[derive(Debug)]
     struct TestSourceInner {
@@ -902,6 +964,92 @@ mod tests {
         assert!(!document.is_dirty());
         document.undo().unwrap();
         assert!(document.is_dirty());
+    }
+
+    #[test]
+    fn edit_size_overflow_is_rejected_before_mutation() {
+        let mut document = Document::from_source(Box::new(SyntheticSource));
+        let pieces = document.pieces.clone();
+        let revision = document.revision();
+
+        let error = document
+            .apply_edit(TextEdit::insert(u64::MAX, "x"))
+            .unwrap_err();
+
+        assert!(matches!(
+            error,
+            DocumentError::SizeOverflow {
+                offset: u64::MAX,
+                replacement_len: 1,
+            }
+        ));
+        assert_eq!(document.len(), u64::MAX);
+        assert_eq!(document.revision(), revision);
+        assert_eq!(document.saved_revision, revision);
+        assert_eq!(document.pieces, pieces);
+        assert_eq!(document.sources.len(), 1);
+        assert_eq!(document.undo_len(), 0);
+        assert_eq!(document.redo_len(), 0);
+        assert!(!document.is_dirty());
+    }
+
+    #[test]
+    fn edit_size_at_u64_max_is_accepted_and_supports_undo_redo() {
+        let mut document = Document::from_source(Box::new(SyntheticSource));
+        let outcome = document
+            .apply_edit(TextEdit::new(u64::MAX - 1, u64::MAX, Vec::new()))
+            .unwrap();
+        assert_eq!(outcome.old_len, 1);
+        assert_eq!(outcome.new_len, u64::MAX - 1);
+
+        let outcome = document.undo().unwrap().unwrap();
+        assert_eq!(outcome.old_len, 0);
+        assert_eq!(outcome.new_len, u64::MAX);
+
+        let outcome = document.redo().unwrap().unwrap();
+        assert_eq!(outcome.old_len, 1);
+        assert_eq!(outcome.new_len, u64::MAX - 1);
+        assert_eq!(document.undo_len(), 1);
+        assert_eq!(document.redo_len(), 0);
+    }
+
+    #[test]
+    fn undo_and_redo_reject_size_overflow_without_changing_history() {
+        let mut document = Document::from_source(Box::new(SyntheticSource));
+        let overflowing_inverse = TextEdit::insert(u64::MAX, "x");
+        document
+            .undo
+            .record(TextEdit::insert(0, "x"), overflowing_inverse.clone());
+        let pieces = document.pieces.clone();
+        let revision = document.revision();
+
+        assert!(matches!(
+            document.undo().unwrap_err(),
+            DocumentError::SizeOverflow {
+                offset: u64::MAX,
+                replacement_len: 1,
+            }
+        ));
+        assert_eq!(document.undo_len(), 1);
+        assert_eq!(document.redo_len(), 0);
+        assert_eq!(document.len(), u64::MAX);
+        assert_eq!(document.revision(), revision);
+        assert_eq!(document.pieces, pieces);
+
+        document.undo.pop_undo();
+        document.undo.push_redo(overflowing_inverse);
+        assert!(matches!(
+            document.redo().unwrap_err(),
+            DocumentError::SizeOverflow {
+                offset: u64::MAX,
+                replacement_len: 1,
+            }
+        ));
+        assert_eq!(document.undo_len(), 0);
+        assert_eq!(document.redo_len(), 1);
+        assert_eq!(document.len(), u64::MAX);
+        assert_eq!(document.revision(), revision);
+        assert_eq!(document.pieces, pieces);
     }
 
     #[test]
