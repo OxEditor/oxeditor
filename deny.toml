@@ -7,21 +7,10 @@ version = 2
 unmaintained = "all"
 unsound = "all"
 yanked = "deny"
-ignore = [
-    # ttf-parser 0.25.1 is reached only through gpui 0.3.0. RUSTSEC-2026-0192 is
-    # an unmaintained notice with no patched release, and replacing the crate
-    # means swapping the GPUI text stack for skrifa. cargo-deny 0.22 ignores
-    # advisories by ID; the affected version is pinned in Cargo.lock and this
-    # entry must be re-evaluated at the expiry below.
-    { id = "RUSTSEC-2026-0192", reason = "unmaintained transitive dependency of gpui 0.3.0; no patched release exists", expiry = "2027-03-31" },
-]
 
 [licenses]
 # Version 2 denies unlicensed and unlisted licenses by default.
 version = 2
-# Workspace crates are unpublished (workspace.package.publish = false), so they
-# carry no registry license metadata and must not be treated as unlicensed.
-private = { ignore = true }
 allow = [
     "Apache-2.0",
     "MIT",
@@ -33,10 +22,12 @@ allow = [
 ]
 confidence-threshold = 0.8
 
-# MPL-2.0 stays out of the allow list on purpose. The three crates below are
-# build-time or platform support dependencies with no acceptable alternative;
-# each exception is pinned to the exact version in Cargo.lock and is reviewed
-# again when the policy is revisited, at expiry 2027-03-31 at the latest.
+# Ignore only unpublished workspace crates; this assigns no license and does not
+# exclude their dependencies from advisories, sources, or other checks.
+[licenses.private]
+ignore = true
+
+# MPL-2.0 is not globally allowed; only these exact approved versions may use it.
 [[licenses.exceptions]]
 crate = "cbindgen@0.28.0"
 allow = ["MPL-2.0"]
