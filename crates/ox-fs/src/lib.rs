@@ -330,12 +330,16 @@ fn parent_directory(path: &Path) -> &Path {
         .unwrap_or_else(|| Path::new("."))
 }
 
-fn persist_temporary(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
+fn persist_temporary(
+    temporary: NamedTempFile,
+    path: &Path,
+    preserve_permissions: bool,
+) -> io::Result<()> {
     #[cfg(windows)]
     {
         // ReplaceFileW opens the replacement without sharing, so close it first.
         let mut temporary = temporary.into_temp_path();
-        match platform::windows::persist_temporary(path, temporary.path()) {
+        match platform::windows::persist_temporary(path, &temporary, preserve_permissions) {
             Ok(()) => {
                 temporary.disable_cleanup(true);
                 Ok(())
@@ -349,6 +353,7 @@ fn persist_temporary(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
 
     #[cfg(not(windows))]
     {
+        let _ = preserve_permissions;
         temporary
             .persist(path)
             .map(|_| ())
@@ -485,7 +490,7 @@ where
     }
 
     let identity = FileIdentity::from_file(temporary.as_file(), path)?;
-    persist_temporary(temporary, path).map_err(|error| {
+    persist_temporary(temporary, path, options.preserve_permissions).map_err(|error| {
         DocumentError::Io(io::Error::other(format!(
             "failed to persist temporary file: {error}"
         )))
@@ -552,17 +557,22 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_repeated_save_replaces_open_document_source() {
-        let directory = tempdir().unwrap();
-        let path = directory.path().join("windows-repeat.txt");
-        fs::write(&path, "base").unwrap();
-        let mut document = open_document(&path).unwrap();
-        let mut expected = "base".to_owned();
+        for preserve_permissions in [true, false] {
+            let directory = tempdir().unwrap();
+            let path = directory.path().join("windows-repeat.txt");
+            fs::write(&path, "base").unwrap();
+            let mut document = open_document(&path).unwrap();
+            let mut expected = "base".to_owned();
+            let options = SaveOptions {
+                preserve_permissions,
+            };
 
-        for text in ["one", "two", "three"] {
-            document.apply_edit(TextEdit::insert(0, text)).unwrap();
-            expected = format!("{text}{expected}");
-            save_document(&mut document, &path, SaveOptions::default()).unwrap();
-            assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+            for text in ["one", "two", "three"] {
+                document.apply_edit(TextEdit::insert(0, text)).unwrap();
+                expected = format!("{text}{expected}");
+                save_document(&mut document, &path, options).unwrap();
+                assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+            }
         }
     }
 
