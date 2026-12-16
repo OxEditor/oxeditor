@@ -541,7 +541,7 @@ fn validate_markdown_links(root: &Path) -> Result<(usize, usize), String> {
             let entry = entry.map_err(|error| error.to_string())?;
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name == ".git" || name == "target" || name == "node_modules" {
+            if name == ".git" || name == ".claude" || name == "target" || name == "node_modules" {
                 continue;
             }
             let file_type = entry.file_type().map_err(|error| error.to_string())?;
@@ -887,6 +887,20 @@ mod tests {
         )
         .unwrap();
         assert!(validate_markdown_links(root.path()).is_ok());
+    }
+
+    #[test]
+    fn markdown_validation_skips_claude_worktrees() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("docs")).unwrap();
+        std::fs::write(root.path().join("docs/index.md"), "# Docs\n").unwrap();
+        std::fs::create_dir_all(root.path().join(".claude/worktrees/agent")).unwrap();
+        std::fs::write(
+            root.path().join(".claude/worktrees/agent/README.md"),
+            "[missing](missing.md)\n",
+        )
+        .unwrap();
+        assert_eq!(validate_markdown_links(root.path()).unwrap(), (1, 0));
     }
 
     #[test]
